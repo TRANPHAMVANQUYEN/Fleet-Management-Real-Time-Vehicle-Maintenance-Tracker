@@ -1,0 +1,6 @@
+.qa/
+tmp/
+*.log
+backend/config/local.php
+.agents/
+AGENTS.md

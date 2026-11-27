@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+      <rect width="320" height="200" fill="#0f172a"/>
+      <path d="M90 55 h140 v35 l-25 35 h-90 l-25 -35 z" fill="#334155" stroke="#64748b" stroke-width="4"/>
+      <path d="M160 125 C160 125 148 143 148 153 C148 160 153 165 160 165 C167 165 172 160 172 153 C172 143 160 125 160 125 Z" fill="#f59e0b"/>
+      <circle cx="182" cy="160" r="5" fill="#f59e0b"/>
+      <rect x="24" y="152" width="180" height="30" rx="6" fill="#ef4444"/>
+      <text x="114" y="172" font-family="sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">RÒ RỈ DẦU NHỚT ĐỘNG CƠ</text>
+    </svg>

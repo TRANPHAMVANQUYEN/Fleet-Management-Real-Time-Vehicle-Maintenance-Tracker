@@ -1,0 +1,10 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# Project-specific PHP limits for up to 10 images, without changing php.ini.
+<IfModule php_module>
+    php_value post_max_size 48M
+    php_value memory_limit 256M
+    php_flag display_errors Off
+    php_flag log_errors On
+</IfModule>

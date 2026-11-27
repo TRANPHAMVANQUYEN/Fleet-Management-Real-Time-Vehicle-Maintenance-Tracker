@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+      <rect width="320" height="200" fill="#0f172a"/>
+      <circle cx="160" cy="95" r="72" fill="#1e293b" stroke="#475569" stroke-width="14"/>
+      <circle cx="160" cy="95" r="46" fill="#0f172a" stroke="#94a3b8" stroke-width="6"/>
+      <circle cx="160" cy="95" r="16" fill="#64748b"/>
+      <path d="M120 35 L130 45 M160 25 L160 38 M200 35 L190 45" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+      <path d="M185 80 L225 110 M190 115 L230 85" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+      <rect x="24" y="152" width="180" height="30" rx="6" fill="#ef4444"/>
+      <text x="114" y="172" font-family="sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">CẢNH BÁO: RÁCH LỐP XE</text>
+    </svg>

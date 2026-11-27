@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+      <rect width="320" height="200" fill="#0f172a"/>
+      <circle cx="160" cy="92" r="62" fill="#1e293b" stroke="#64748b" stroke-width="6"/>
+      <circle cx="160" cy="92" r="28" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/>
+      <path d="M110 46 C125 36 145 32 165 32 C185 32 205 36 220 46" fill="none" stroke="#ef4444" stroke-width="16" stroke-linecap="round"/>
+      <rect x="24" y="152" width="180" height="30" rx="6" fill="#ef4444"/>
+      <text x="114" y="172" font-family="sans-serif" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="middle">MÁ PHANH QUÁ HẠN</text>
+    </svg>

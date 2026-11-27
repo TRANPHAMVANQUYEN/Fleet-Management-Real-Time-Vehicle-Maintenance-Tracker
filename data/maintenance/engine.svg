@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+      <rect width="320" height="200" fill="#0b1329"/>
+      <circle cx="160" cy="92" r="68" fill="none" stroke="#1e293b" stroke-width="6" stroke-dasharray="8 4"/>
+      <path d="M115 82 h18 v-15 h30 v15 h35 v18 l18 10 v30 h-18 v8 h-65 v-8 h-18 z" fill="#f59e0b" stroke="#d97706" stroke-width="3"/>
+      <circle cx="140" cy="112" r="6" fill="#0b1329"/>
+      <circle cx="180" cy="112" r="6" fill="#0b1329"/>
+      <rect x="24" y="152" width="190" height="30" rx="6" fill="#f59e0b"/>
+      <text x="119" y="172" font-family="sans-serif" font-size="12" font-weight="bold" fill="#000000" text-anchor="middle">LỖI HỆ THỐNG ĐỘNG CƠ</text>
+    </svg>
