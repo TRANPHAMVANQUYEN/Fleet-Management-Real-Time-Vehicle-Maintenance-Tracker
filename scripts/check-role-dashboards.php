@@ -10,8 +10,11 @@ spl_autoload_register(function (string $class): void {
 // Mọi thao tác của model dùng savepoint trong một giao dịch ngoài và luôn rollback.
 final class RoleDashboardTestPDO extends PDO
 {
+    // Tạo savepoint để cô lập thao tác nghiệp vụ trong giao dịch kiểm thử.
     public function beginTransaction(): bool { $this->exec('SAVEPOINT role_dashboard_operation'); return true; }
+    // Giải phóng savepoint sau thao tác kiểm thử mà vẫn giữ giao dịch bao ngoài.
     public function commit(): bool { $this->exec('RELEASE SAVEPOINT role_dashboard_operation'); return true; }
+    // Hoàn tác thao tác về savepoint trong giao dịch kiểm thử.
     public function rollBack(): bool { $this->exec('ROLLBACK TO SAVEPOINT role_dashboard_operation'); return true; }
 }
 $config = require __DIR__.'/../backend/config/config.php';
@@ -21,7 +24,9 @@ $db = new RoleDashboardTestPDO("mysql:host={$c['host']};port={$c['port']};dbname
 $db->exec("SET time_zone='+07:00'");
 $db->exec('START TRANSACTION');
 $count = 0;
+// Kiểm tra điều kiện, ghi nhận kết quả đạt hoặc dừng khi điều kiện sai.
 function check(bool $ok, string $message): void { global $count; if (!$ok) throw new RuntimeException($message); $count++; echo "PASS $message\n"; }
+// Kiểm tra thao tác bị từ chối bằng lỗi kiểm tra dữ liệu như mong đợi.
 function denied(callable $operation, string $message): void { try { $operation(); } catch (InvalidArgumentException $e) { check(true, $message); return; } throw new RuntimeException('Expected rejection: '.$message); }
 try {
     $auth=new AuthModel($db);$fleet=new FleetModel($db);$controller=new FleetController($db);

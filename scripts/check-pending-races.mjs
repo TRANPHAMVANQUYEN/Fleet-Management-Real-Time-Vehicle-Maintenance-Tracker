@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 const php=process.env.FLEET_PHP || 'C:\\xampp\\php\\php.exe';
+// Gọi công cụ PHP để tạo hoặc dọn dữ liệu phục vụ kịch bản kiểm thử.
 function fixture(action){const r=spawnSync(php,['scripts/pending-race-fixture.php',action],{encoding:'utf8',windowsHide:true});assert.equal(r.status,0,r.stderr || r.stdout);return r.stdout;}
+// Chạy một tiến trình PHP để thực hiện thao tác kiểm thử trên phân công.
 function run(actor,action,input){const r=spawnSync(php,['scripts/pending-race-worker.php','run',actor,action,JSON.stringify(input)],{encoding:'utf8',windowsHide:true,timeout:15000});assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout.trim().split('RESULT ').at(-1));}
 const children=[];
+// Chạy và tạm dừng tiến trình nghiệp vụ tại điểm đồng bộ để kiểm thử thao tác đồng thời.
 async function gate(actor,action,input){
   const child=spawn(php,['scripts/pending-race-worker.php','gate',actor,action,JSON.stringify(input)],{windowsHide:true,stdio:['pipe','pipe','pipe']});children.push(child);
   let output='',error='';let ready;

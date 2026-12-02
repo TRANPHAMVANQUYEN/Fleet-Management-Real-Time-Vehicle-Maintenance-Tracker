@@ -10,8 +10,11 @@ spl_autoload_register(function (string $class): void {
 // Mọi thao tác của model dùng savepoint trong một giao dịch ngoài và luôn rollback.
 final class SystemTestPDO extends PDO
 {
+    // Tạo savepoint để cô lập thao tác nghiệp vụ trong giao dịch kiểm thử.
     public function beginTransaction(): bool { $this->exec('SAVEPOINT system_operation'); return true; }
+    // Giải phóng savepoint sau thao tác kiểm thử mà vẫn giữ giao dịch bao ngoài.
     public function commit(): bool { $this->exec('RELEASE SAVEPOINT system_operation'); return true; }
+    // Hoàn tác thao tác về savepoint trong giao dịch kiểm thử.
     public function rollBack(): bool { $this->exec('ROLLBACK TO SAVEPOINT system_operation'); return true; }
 }
 $config = require __DIR__.'/../backend/config/config.php';
@@ -21,7 +24,9 @@ $db = new SystemTestPDO("mysql:host={$c['host']};port={$c['port']};dbname={$c['n
 $db->exec("SET time_zone='+07:00'");
 $db->exec('START TRANSACTION');
 $count = 0;
+// Kiểm tra điều kiện, ghi nhận kết quả đạt hoặc dừng khi điều kiện sai.
 function check(bool $ok, string $message): void { global $count; if (!$ok) throw new RuntimeException($message); $count++; echo "PASS $message\n"; }
+// Kiểm tra thao tác bị từ chối bằng lỗi kiểm tra dữ liệu như mong đợi.
 function denied(callable $operation, string $message): void { try { $operation(); } catch (InvalidArgumentException $e) { check(true, $message); return; } throw new RuntimeException('Expected rejection: '.$message); }
 try {
     $auth = new AuthModel($db);
@@ -65,7 +70,8 @@ try {
     $db->exec("UPDATE tai_khoan a JOIN tai_khoan_vai_tro r ON r.ma_tai_khoan=a.ma SET a.trang_thai='KHOA' WHERE r.ma_vai_tro={$role['QUAN_TRI']} AND a.ma<>{$admin['ma']}");
     $last = $self; $last['role_ids']=[$role['QUAN_TRI']]; $last['status']='KHOA';
     denied(fn()=>$model->save_account($last,['ma'=>$id,'roles'=>['QUAN_TRI']]), 'Prevent loss of last active administrator');
-    $garage = (int) $db->query('SELECT ma FROM gara WHERE hoat_dong=1 LIMIT 1')->fetchColumn();
+    $db->prepare('INSERT INTO gara (ten,hoat_dong) VALUES (?,1)')->execute([$prefix.'_garage']);
+    $garage = (int) $db->lastInsertId();
     $garage_input = $edit; $garage_input['role_ids']=[$role['GARA']];
     denied(fn()=>$model->save_account($garage_input,$admin), 'Garage role requires garage association');
     $garage_input['garage_id']=$garage; $model->save_account($garage_input,$admin);
@@ -84,6 +90,36 @@ try {
     $pending_id=(int) $db->lastInsertId();
     $pending=$edit; $pending['id']=$pending_id; $pending['email']='pending_'.$input['email']; $model->save_account($pending,$admin);
     check($auth->find_user($pending_id) !== null, 'Approve pending account and grant role');
+    // Admin creates a driver profile and license while approving a registered account.
+    $driver_username=$prefix.'_driver_new';
+    $auth->register(['username'=>$driver_username,'password'=>'Test@12345','name'=>'Pending driver QA','email'=>$driver_username.'@test.local']);
+    $driver_account=(int)$db->lastInsertId();
+    $new_driver=['id'=>$driver_account,'name'=>'Approved driver QA','email'=>$driver_username.'@test.local','status'=>'HOAT_DONG','role_ids'=>[$role['TAI_XE']],
+        'create_driver'=>true,'group_id'=>$group,'phone'=>'0900123456','license'=>$prefix.'_new_license','grade'=>'C','issued'=>'2026-01-01','expires'=>'2027-01-01'];
+    $model->save_account($new_driver,$admin);
+    $created_driver=(int)$db->query('SELECT ma FROM tai_xe WHERE ma_tai_khoan='.$driver_account)->fetchColumn();
+    check($created_driver > 0 && $auth->find_user($driver_account)['roles'] === ['TAI_XE'], 'Approve pending driver with a new linked profile');
+    check((int)$db->query('SELECT COUNT(*) FROM giay_phep_lai_xe WHERE ma_tai_xe='.$created_driver)->fetchColumn() === 1, 'Create license in the same approval transaction');
+    check($auth->login($driver_username,'Test@12345')['ma'] === $driver_account, 'Approved driver can log in');
+    denied(fn()=>$model->save_account($new_driver,$admin), 'Repeated create-profile request cannot replace an existing link');
+    check((int)$db->query('SELECT COUNT(*) FROM tai_xe WHERE ma_tai_khoan='.$driver_account)->fetchColumn() === 1, 'Retry does not duplicate driver profile');
+    $reuse_driver=$new_driver; $reuse_driver['create_driver']=false; $reuse_driver['driver_id']=$created_driver;
+    $model->save_account($reuse_driver,$admin);
+    check((int)$db->query('SELECT ma FROM tai_xe WHERE ma_tai_khoan='.$driver_account)->fetchColumn() === $created_driver, 'Existing profile association remains unchanged');
+    $bad_username=$prefix.'_driver_bad';
+    $auth->register(['username'=>$bad_username,'password'=>'Test@12345','name'=>'Invalid driver QA','email'=>$bad_username.'@test.local']);
+    $bad_id=(int)$db->lastInsertId();
+    $bad_driver=$new_driver; $bad_driver['id']=$bad_id; $bad_driver['email']=$bad_username.'@test.local'; $bad_driver['expires']='2025-01-01';
+    denied(fn()=>$model->save_account($bad_driver,$admin), 'Reject expiry before license issue during approval');
+    check($db->query('SELECT trang_thai FROM tai_khoan WHERE ma='.$bad_id)->fetchColumn() === 'CHO_DUYET'
+        && (int)$db->query('SELECT COUNT(*) FROM tai_xe WHERE ma_tai_khoan='.$bad_id)->fetchColumn() === 0
+        && (int)$db->query('SELECT COUNT(*) FROM tai_khoan_vai_tro WHERE ma_tai_khoan='.$bad_id)->fetchColumn() === 0, 'Invalid profile leaves account pending without partial roles or profile');
+    $bad_driver['expires']='2027-01-01'; $bad_driver['license']='';
+    denied(fn()=>$model->save_account($bad_driver,$admin), 'License number is required when creating profile');
+    $bad_driver['license']=$prefix.'_bad_license'; $bad_driver['group_id']=999999999;
+    denied(fn()=>$model->save_account($bad_driver,$admin), 'Reject nonexistent vehicle group');
+    denied(fn()=>$controller->handle('save_system_account',$new_driver,$manager), 'Manager cannot use admin profile approval API');
+    check(!empty($model->snapshot($admin)['groups']), 'Admin snapshot supplies available vehicle groups');
     foreach (['mat_ket_noi_giay'=>240,'luu_vi_tri_ngay'=>180,'so_lan_thu_gui_toi_da'=>3] as $key=>$value) {
         $model->save_setting(['key'=>$key,'value'=>$value],$admin);
         check((int) $db->query("SELECT gia_tri FROM cau_hinh_he_thong WHERE khoa='$key'")->fetchColumn() === $value, 'Persist configuration '.$key);

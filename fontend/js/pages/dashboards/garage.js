@@ -4,6 +4,7 @@ import { request_actions } from '../maintenance.js';
 import { state } from '../../state.js';
 import { date_time, e, number } from '../../utils/format.js';
 
+// Hiển thị các xe chờ tiếp nhận, đang sửa chữa, chờ bàn giao và công việc của gara.
 function garage_dashboard() {
   const data = state.data;
   const garage = data.current_garage;
@@ -11,9 +12,13 @@ function garage_dashboard() {
   const header = heading('Tổng quan gara',garage?.ten || 'Tài khoản gara đối tác',refresh,'Cổng gara đối tác');
   if (!garage) return header + '<div class="notice" role="status">Tài khoản chưa được liên kết với gara. Vui lòng liên hệ quản trị viên để bổ sung liên kết.</div>';
   const work = garage_workload(data,garage.ma);
+  // Tạo nội dung biển số xe và mã yêu cầu trong bảng công việc gara.
   const vehicle = row => `<strong>${e(row.bien_so)}</strong><br><small>Yêu cầu #${e(row.ma)}</small>`;
+  // Tạo nội dung hạng mục kèm phần mở rộng xem mô tả yêu cầu.
   const item = row => `<strong>${e(row.hang_muc)}</strong><details class="garage-description"><summary>Xem nội dung yêu cầu</summary><p>${e(row.mo_ta)}</p></details>`;
+  // Hiển thị kết quả sửa chữa hoặc thông báo chưa có kết quả.
   const result = row => row.ket_qua ? `<details class="garage-description"><summary>Xem kết quả sửa chữa</summary><p>${e(row.ket_qua)}</p></details>` : 'Chưa có kết quả ghi nhận';
+  // Tạo bảng công việc gara hoặc thông báo khi nhóm công việc chưa có bản ghi.
   const task_table = (headers,rows,cells,empty) => rows.length ? table(headers,rows.map(cells)) : `<div class="empty">${e(empty)}</div>`;
   const attention = work.attention.length ? work.attention.map(({row,reasons})=>`<div class="alert-row garage-alert"><span class="alert-icon">${icon('warning')}</span><div><strong>${e(row.bien_so)} · ${e(row.hang_muc)}</strong><p>${reasons.map(e).join(' · ')}</p></div>${request_actions(row)}</div>`).join('') : '<div class="empty">Không có công việc khẩn cấp hoặc quá hạn dự kiến.</div>';
   const summary = header

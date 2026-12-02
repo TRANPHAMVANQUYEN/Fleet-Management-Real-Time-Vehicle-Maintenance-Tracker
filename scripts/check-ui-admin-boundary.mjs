@@ -9,6 +9,7 @@ const chrome_path = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrom
 const output_path = path.resolve('tmp/admin-boundary-review');
 await mkdir(output_path,{ recursive:true });
 const browser = spawn(chrome_path,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',`--user-data-dir=${path.join(output_path,'chrome-admin-boundary')}`,'--remote-debugging-port=9252','about:blank'],{ windowsHide:true,stdio:'ignore' });
+// Tạm chờ trong kịch bản kiểm thử để đồng bộ với thao tác bất đồng bộ.
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve,milliseconds));
 let socket;
 try {
@@ -35,6 +36,7 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text + ': ' + (message.params.exceptionDetails.exception?.description || ''));
   });
+  // Gửi lệnh Chrome DevTools và chờ phản hồi hoặc báo lỗi quá thời gian.
   function command(method,params = {}) {
     return new Promise((resolve,reject) => {
       const id = ++next_id;
@@ -43,11 +45,13 @@ try {
       socket.send(JSON.stringify({ id,method,params }));
     });
   }
+  // Thực thi biểu thức kiểm thử trong trang trình duyệt và trả về kết quả.
   async function evaluate(expression) {
     const response = await command('Runtime.evaluate',{ expression:browser_expression(expression),returnByValue:true,awaitPromise:true });
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || 'Lỗi JavaScript');
     return response.result.value;
   }
+  // Chờ điều kiện giao diện thỏa mãn hoặc dừng kiểm thử khi quá thời gian.
   async function wait_for(expression) {
     for (let attempt=0;attempt<60;attempt++) {
       if (await evaluate(expression)) return;
@@ -55,6 +59,7 @@ try {
     }
     throw new Error(`Không tìm thấy trạng thái: ${expression}`);
   }
+  // Chụp màn hình trình duyệt để lưu bằng chứng kiểm thử.
   async function screenshot(name) {
     const result = await command('Page.captureScreenshot',{ format:'png',captureBeyondViewport:false });
     await writeFile(path.join(output_path,name),Buffer.from(result.data,'base64'));
@@ -67,12 +72,16 @@ try {
   await command('Network.clearBrowserCookies');
   await command('Page.navigate',{url:`${base_url}/fontend/`});
   await wait_for('!!document.querySelector("#auth-form")');
+  // Đăng nhập tài khoản dùng cho kịch bản kiểm thử và chờ giao diện sẵn sàng.
   async function login(username) {
     await evaluate(`document.querySelector('[name=username]').value=${JSON.stringify(username)};document.querySelector('[name=password]').value='Fleet@123';document.querySelector('#auth-form').requestSubmit()`);
     await wait_for('!!document.querySelector(".shell")');
   }
+  // Điều hướng đến trang cần kiểm thử và chờ nội dung được hiển thị.
   async function navigate(page) {await evaluate(`location.hash=${JSON.stringify(page)}`);await wait_for(`state.page === ${JSON.stringify(page)}`);}
+  // Gửi biểu mẫu đang mở và kiểm tra lỗi giao diện sau khi lưu.
   async function submit() {await evaluate(`document.querySelector('#modal-form').requestSubmit()`);await wait_for('!modal.open || !!modal.querySelector(".form-error").textContent');assert.equal(await evaluate('modal.open ? modal.querySelector(".form-error").textContent : ""'),'');}
+  // Đọc các giá trị thống kê trên giao diện để so sánh với kết quả mong đợi.
   const totals=()=>evaluate('Array.from(document.querySelectorAll(".admin-stats .stat-value"),node=>node.textContent.trim())');
   await login('admin');
   assert.equal(await evaluate('document.querySelector("h1").textContent'),'Tổng quan hệ thống');
@@ -84,6 +93,7 @@ try {
   for(const page of ['system','system_roles','system_settings','system_audit','profile']) {await navigate(page);assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'),false);}
   for(const page of ['vehicles','drivers','members','assignments','mileage','fuel','expenses','maintenance','monitoring']) {await evaluate(`location.hash=${JSON.stringify(page)}`);await wait_for('state.page === "dashboard"');}
   const role=Object.fromEntries(original.roles.map(r=>[r.ky_hieu,r.ma]));
+  // Tạo dữ liệu tài khoản trong bộ dữ liệu kiểm thử của kịch bản.
   const account=(ma,status,ids,name,extra={})=>({ma,trang_thai:status,role_ids:ids,ten_dang_nhap:name,ho_ten:name,thu_dien_tu:name+'@test.local',tao_luc:'2026-11-01 10:00:00',...extra});
   const mock={...original,accounts:[original.accounts.find(a=>a.ma===original.current_user.ma),account(9991001,'CHO_DUYET',null,'QA_pending'),account(9991002,'HOAT_DONG',null,'QA_missing_role'),account(9991003,'HOAT_DONG',String(role.TAI_XE),'QA_unlinked_driver'),account(9991004,'HOAT_DONG',String(role.GARA),'QA_unlinked_garage'),account(9991005,'KHOA',String(role.TAI_XE),'QA_locked'),account(9991006,'DA_XOA',String(role.QUAN_TRI),'QA_deleted'),account(9991007,'HOAT_DONG',[role.KE_TOAN,role.DIEU_PHOI].join(','),'QA_multi')],account_drivers:[{ma:9992001,ma_tai_khoan:null,ho_ten:'QA available driver'}]};
   const failures=[];

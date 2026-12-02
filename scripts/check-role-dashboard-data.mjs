@@ -15,6 +15,7 @@ for(const [key,ids] of Object.entries({active:[1],waiting:[2],upcoming:[2],today
 assert.equal(work.warnings.length,1);assert.equal(work.incidents.length,1);
 assert.equal(context.driver({...data,my_driver:null},77).trips.length,0);
 assert.equal(context.driver({...data,assignments:[]},77).active.length,0);
+// Tạo dữ liệu khoản chi để kiểm tra tổng hợp và hiển thị kế toán.
 const expense=(ma,day,amount,status,vehicle=1,type=1)=>({ma,ma_xe:vehicle,ma_loai:type,phat_sinh_luc:day,so_tien:amount,doi_soat:status});
 const finance={expenses:[expense(1,'2026-12-01 00:00:00','100.10',1),expense(2,'2026-12-31 23:59:59','200.20',0),expense(3,'2026-12-02 10:00:00','300.30',0,2,2),expense(4,'2026-11-30 23:59:59','999',1),expense(5,'2027-01-01 00:00:00','999',1)]};
 const report=context.accountant(finance,'2026-12-01','2026-12-31');

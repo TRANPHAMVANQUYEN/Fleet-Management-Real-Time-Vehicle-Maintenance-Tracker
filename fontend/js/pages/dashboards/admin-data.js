@@ -1,8 +1,11 @@
 
+// Tổng hợp trạng thái tài khoản, phân bố vai trò và các vấn đề cần quản trị.
 function admin_overview(data) {
   const accounts = (data.accounts || []).filter(row=>row.trang_thai !== 'DA_XOA');
+  // Tách danh sách mã vai trò đã cấp cho tài khoản.
   const role_ids = account => String(account.role_ids || '').split(',').filter(Boolean);
   const roles = data.roles || [];
+  // Lấy ký hiệu các vai trò ứng với danh sách mã của tài khoản.
   const symbols = account => roles.filter(role=>role_ids(account).includes(String(role.ma))).map(role=>role.ky_hieu);
   const pending = accounts.filter(row=>row.trang_thai === 'CHO_DUYET').sort((a,b)=>String(a.tao_luc || '').localeCompare(String(b.tao_luc || '')) || Number(a.ma)-Number(b.ma));
   const active = accounts.filter(row=>row.trang_thai === 'HOAT_DONG');

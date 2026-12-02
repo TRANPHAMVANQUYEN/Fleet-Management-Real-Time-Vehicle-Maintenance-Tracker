@@ -19,6 +19,7 @@ import { can_finance, has_role, manager } from './permissions.js';
 import { state, system_state } from './state.js';
 import { date_time, e } from './utils/format.js';
 
+// Lấy danh sách trang và tên hiển thị phù hợp với vai trò người dùng.
 function visible_pages() {
   if (has_role('QUAN_TRI')) return ['dashboard','system','system_roles','system_settings','system_audit','profile'].map(key=> {
     const page = pages.find(row=>row[0] === key);
@@ -34,6 +35,7 @@ function visible_pages() {
   }).map(([key,label,symbol]) => [key,key === 'maintenance' && has_role('GARA') && !manager() ? 'Công việc bảo dưỡng' : label,symbol]);
 }
 
+// Tải dữ liệu theo phiên đăng nhập và cập nhật giao diện khi được yêu cầu.
 async function load_data(render = true) {
   state.data = await api('snapshot');
   state.user = state.data.current_user || state.user;
@@ -41,6 +43,7 @@ async function load_data(render = true) {
   if (render) render_shell();
 }
 
+// Dựng khung ứng dụng, menu điều hướng và thông tin tài khoản.
 function render_shell() {
   const focus_content = document.querySelector('#navigation-drawer')?.open;
   const available = visible_pages();
@@ -66,7 +69,7 @@ function render_shell() {
         </div>
         <div class="profile-actions">
           <button type="button" class="profile" data-action="my_profile" aria-label="Xem hồ sơ cá nhân" title="Xem thông tin tài khoản">
-            <span class="avatar">${avatar_img(user.ho_ten, 38)}<span class="avatar-status-dot"></span></span>
+            <span class="avatar">${avatar_img(user.ho_ten, 38, user)}<span class="avatar-status-dot"></span></span>
             <div class="profile-info">
               <strong>${e(user.ho_ten)}</strong>
               <small>${e(user.roles.map(role => labels[role] || role).join(' · '))}</small>
@@ -112,6 +115,7 @@ function render_shell() {
   document.body.classList.remove('navigation-open');
   if (focus_content) document.querySelector('#content').focus({ preventScroll:true });
 }
+// Hiển thị nội dung và cập nhật tiêu đề cho trang đang được chọn.
 function render_page() {
   const renderers = { profile: profile_page, dashboard, vehicles, drivers, members, assignments, mileage, fuel, maintenance, monitoring, expenses, system, system_roles:system, system_settings:system, system_audit:system };
   document.querySelector('#page-content').innerHTML = renderers[state.page]();

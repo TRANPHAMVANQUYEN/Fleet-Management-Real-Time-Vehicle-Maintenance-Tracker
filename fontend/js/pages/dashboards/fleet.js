@@ -7,6 +7,7 @@ import { can_dispatch } from '../../permissions.js';
 import { state } from '../../state.js';
 import { date, date_time, e, money, number } from '../../utils/format.js';
 
+// Hiển thị tổng quan đội xe, chi phí, phân công và cảnh báo bảo dưỡng.
 function fleet_dashboard() {
   const data = state.data;
   const active = data.vehicles.filter(vehicle => vehicle.trang_thai !== 'NGUNG_SU_DUNG');
@@ -37,7 +38,7 @@ function fleet_dashboard() {
       color: cost > 2000000 ? '#ef4444' : cost > 0 ? 'var(--brand-sky)' : '#94a3b8'
     };
   });
-  const bar_html = render_bar_chart(vehicle_costs, 210);
+  const bar_html = render_bar_chart(vehicle_costs, 210, { show_labels: false, scrollable: true });
 
   const pipeline_counts = [
     { label: 'Chờ duyệt', count: data.requests.filter(r => ['CHO_DUYET','CAN_BO_SUNG'].includes(r.trang_thai)).length, color: '#f59e0b' },

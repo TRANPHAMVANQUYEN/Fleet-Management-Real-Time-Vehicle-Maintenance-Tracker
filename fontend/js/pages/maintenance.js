@@ -8,6 +8,7 @@ import { can_operate, has_role, manager } from '../permissions.js';
 import { state } from '../state.js';
 import { date, date_time, e, number } from '../utils/format.js';
 
+// Tạo các nút xử lý yêu cầu bảo dưỡng theo vai trò và trạng thái hiện tại.
 function request_actions(row) {
   const is_manager = manager();
   let actions = '';
@@ -19,6 +20,7 @@ function request_actions(row) {
   return `<div class="actions">${actions || '—'}</div>`;
 }
 
+// Hiển thị yêu cầu bảo dưỡng, cảnh báo và các bước xử lý được phép.
 function maintenance() {
   const garage = has_role('GARA') && !manager();
   return (garage ? heading('Công việc bảo dưỡng',state.data.current_garage?.ten || 'Lịch hẹn và công việc được giao cho gara.','','Cổng gara đối tác') : heading('Bảo dưỡng','Chủ động theo dõi đến hạn và xử lý yêu cầu tại gara.',`${manager() ? button('Thiết lập chu kỳ','form_rule') : ''}${can_operate() ? button('Tạo yêu cầu','form_request','',true) : ''}`))
@@ -41,6 +43,7 @@ function maintenance() {
 let pending_request_images = [];
 let dialog_image_loading = false;
 
+// Mở biểu mẫu cho các bước yêu cầu, đặt lịch, hoàn thành, bàn giao hoặc cấu hình bảo dưỡng.
 function show_maintenance_form(action, id) {
   const { data, vehicle_field, item_field, today, submit } = create_form_context(action);
   if (['form_request','form_scheduled_request'].includes(action)) {
@@ -75,6 +78,7 @@ function show_maintenance_form(action, id) {
         const item_select = dialog_elem.querySelector('#field-item_id');
         const other_input = dialog_elem.querySelector('#field-other_item');
         const other_container = dialog_elem.querySelector('#other-item-container');
+        // Hiện và bắt buộc nhập tên hạng mục khi chọn hạng mục bảo dưỡng khác.
         const sync_other = () => {
           const selected = !!other_id && item_select.value === String(other_id);
           other_container.hidden = !selected;
@@ -90,6 +94,7 @@ function show_maintenance_form(action, id) {
         const error = dialog_elem.querySelector('#request-image-error');
         const presets = [...dialog_elem.querySelectorAll('[data-preset]')];
         const submit_button = dialog_elem.querySelector('[type=submit]');
+        // Cập nhật danh sách ảnh xem trước, số lượng ảnh và trạng thái các nút tải lên.
         const render_images = () => {
           count.textContent = `${pending_request_images.length} / 10 ảnh`;
           upload_button.disabled = dialog_image_loading || pending_request_images.length >= 10;

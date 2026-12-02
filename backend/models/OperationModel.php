@@ -4,6 +4,7 @@ declare(strict_types=1);
 final class OperationModel extends BaseModel
 {
     private const ODO_TOLERANCE = 0.0001;
+    // Kiểm tra quyền nội bộ hoặc phân công đang hiệu lực trước khi thao tác với xe.
     public function assert_driver_access(int $vehicle_id, array $user): void
     {
         if (array_intersect($user['roles'], ['QUAN_LY', 'DIEU_PHOI', 'KE_TOAN'])) {
@@ -15,6 +16,7 @@ final class OperationModel extends BaseModel
         }
     }
 
+    // Kiểm tra xe, tài xế và lịch để tạo phân công chờ tài xế xác nhận.
     public function assign(array $input, int $user_id): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');
@@ -34,6 +36,7 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Kiểm tra trạng thái sẵn sàng, giấy tờ và xung đột lịch xe, tài xế, bảo dưỡng.
     private function validate_assignment(array $vehicle, int $driver_id, string $start, string $end, int $exclude_id = 0): void
     {
         $vehicle_id = (int)$vehicle['ma'];
@@ -57,6 +60,7 @@ final class OperationModel extends BaseModel
         }
     }
 
+    // Tạo mã băm phiên bản phân công từ các thông tin ảnh hưởng đến việc nhận chuyến.
     public static function assignment_revision(array $trip): string
     {
         $values = [];
@@ -64,6 +68,7 @@ final class OperationModel extends BaseModel
         return hash('sha256', json_encode($values, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
+    // Từ chối thao tác nếu phiên bản phân công gửi lên không còn khớp dữ liệu hiện tại.
     private function check_assignment_revision(array $trip, string $revision): void
     {
         if (!preg_match('/^[a-f0-9]{64}$/D', $revision) || !hash_equals(self::assignment_revision($trip), $revision)) {
@@ -72,6 +77,7 @@ final class OperationModel extends BaseModel
         }
     }
 
+    // Khóa xe, tài xế và phân công còn chờ xác nhận trước khi sửa hoặc hủy.
     private function lock_pending_assignment(int $id, ?int $new_vehicle = null, ?int $new_driver = null): array
     {
         $initial = $this->rows('SELECT * FROM phan_cong WHERE ma=?', [$id])[0] ?? null;
@@ -95,6 +101,7 @@ final class OperationModel extends BaseModel
         return $trip;
     }
 
+    // Cập nhật phân công chưa nhận sau khi kiểm tra phiên bản và điều kiện lịch mới.
     public function update_assignment(array $input, int $user_id): void
     {
         $id = Validation::id($input);
@@ -117,6 +124,7 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Hủy phân công chưa nhận và giữ lại lịch sử thay đổi.
     public function delete_assignment(array $input, int $user_id): void
     {
         $id = Validation::id($input);
@@ -131,11 +139,13 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Ghi nhật ký phân công kèm dữ liệu trước và sau thay đổi.
     private function audit_assignment_change(int $user_id, string $action, array $before, array $after): void
     {
         $this->execute('INSERT INTO nhat_ky_he_thong (ma_tai_khoan,hanh_dong,bang_du_lieu,ma_ban_ghi,noi_dung) VALUES (?,?,?,?,?)', [$user_id,$action,'phan_cong',$before['ma'],json_encode(['before'=>$before,'after'=>$after],JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
     }
 
+    // Xác nhận nhận chuyến cho đúng tài xế sau khi kiểm tra lại điều kiện phân công.
     public function confirm_assignment(int $assignment_id, array $user, ?string $revision = null): void
     {
         $this->transaction(function () use ($assignment_id, $user, $revision): void {
@@ -165,6 +175,7 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Hoàn tất phân công đã nhận và cập nhật trạng thái phương tiện.
     public function finish_assignment(int $assignment_id, int $user_id): void
     {
         $this->transaction(function () use ($assignment_id, $user_id): void {
@@ -182,11 +193,13 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Cập nhật trạng thái xe theo các phân công đang có hiệu lực.
     public function refresh_vehicle_status(int $vehicle_id): void
     {
         $this->execute("UPDATE xe SET trang_thai=CASE WHEN EXISTS (SELECT 1 FROM phan_cong p WHERE p.ma_xe=xe.ma AND p.trang_thai IN ('DA_XAC_NHAN','DANG_THUC_HIEN') AND p.bat_dau<=NOW() AND p.ket_thuc>=NOW()) THEN 'DA_PHAN_CONG' ELSE 'SAN_SANG' END WHERE ma=? AND trang_thai IN ('SAN_SANG','DA_PHAN_CONG','DANG_VAN_HANH')", [$vehicle_id]);
     }
 
+    // Kiểm tra số công tơ mét và quyền thao tác trước khi lưu mốc quãng đường mới.
     public function log_mileage(array $input, array $user): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');
@@ -224,6 +237,7 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Lưu lần nạp nhiên liệu và tạo khoản chi liên kết tương ứng.
     public function record_fuel(array $input, array $user): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');
@@ -244,6 +258,7 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Ghi nhận khoản chi vận hành ngoài nhiên liệu sau khi kiểm tra dữ liệu.
     public function record_expense(array $input, int $user_id): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');
@@ -257,12 +272,14 @@ final class OperationModel extends BaseModel
         $this->audit($user_id, 'RECORD_EXPENSE', 'chi_phi', (int) $this->database->lastInsertId());
     }
 
+    // Đánh dấu khoản chi đã đối soát và ghi nhận người thực hiện.
     public function reconcile(int $expense_id, int $user_id): void
     {
         $this->execute('UPDATE chi_phi SET doi_soat=1, ma_nguoi_doi_soat=? WHERE ma=? AND doi_soat=0', [$user_id, $expense_id]);
         $this->audit($user_id, 'RECONCILE_EXPENSE', 'chi_phi', $expense_id);
     }
 
+    // Lưu sự cố phương tiện và đánh dấu xe không sẵn sàng khi mất an toàn.
     public function report_incident(array $input, array $user): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');
@@ -280,6 +297,7 @@ final class OperationModel extends BaseModel
         });
     }
 
+    // Xác nhận xử lý sự cố và khôi phục trạng thái xe khi đủ điều kiện an toàn.
     public function resolve_incident(int $incident_id, int $user_id): void
     {
         $this->transaction(function () use ($incident_id, $user_id): void {

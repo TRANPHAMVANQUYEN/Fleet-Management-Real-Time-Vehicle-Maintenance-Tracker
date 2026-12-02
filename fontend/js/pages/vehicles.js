@@ -8,6 +8,7 @@ import { manager } from '../permissions.js';
 import { state } from '../state.js';
 import { date, e, number } from '../utils/format.js';
 
+// Tạo các hàng phương tiện sau khi áp dụng bộ lọc tìm kiếm và trạng thái.
 function vehicle_rows() {
   const search = state.search.toLocaleLowerCase('vi');
   return state.data.vehicles.filter(vehicle => (!state.status || vehicle.trang_thai === state.status) && [vehicle.bien_so,vehicle.loai_xe,vehicle.so_may,vehicle.so_khung].join(' ').toLocaleLowerCase('vi').includes(search)).map(vehicle => [
@@ -16,12 +17,14 @@ function vehicle_rows() {
   ]);
 }
 
+// Hiển thị trang hồ sơ phương tiện và các thao tác được cấp quyền.
 function vehicles() {
   return heading('Phương tiện','Hồ sơ xe, công tơ và thời hạn giấy tờ.',manager() ? button('Thêm phương tiện','form_vehicle','',true) : '')
     + `<div class="toolbar"><input id="vehicle-search" aria-label="Tìm phương tiện" placeholder="Tìm biển số, loại xe, số máy…" value="${e(state.search)}"><select id="vehicle-status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option>${['SAN_SANG','DA_PHAN_CONG','DANG_VAN_HANH','DANG_BAO_DUONG','KHONG_SAN_SANG','NGUNG_SU_DUNG'].map(status => `<option value="${status}" ${state.status === status ? 'selected' : ''}>${labels[status]}</option>`).join('')}</select>${manager() ? button('Thêm giấy tờ','form_document') : ''}</div>`
     + panel('Danh sách phương tiện', `<div id="vehicle-table">${table(['Biển số','Loại xe','Năm SX','Công tơ','Trạng thái','Thao tác'],vehicle_rows())}</div>`)
     + panel('Giấy tờ phương tiện',table(['Biển số','Loại giấy tờ','Số giấy tờ','Ngày cấp','Hết hạn'],state.data.documents.map(row => [e(row.bien_so),e(labels[row.loai]),e(row.so_giay_to),date(row.ngay_cap),`${date(row.ngay_het_han)} ${row.ngay_het_han && new Date(row.ngay_het_han) < new Date() ? badge('QUA_HAN') : ''}`])));
 }
+// Mở thông tin chi tiết và giấy tờ của phương tiện được chọn.
 function detail_vehicle(id) {
   const vehicle = state.data.vehicles.find(row => String(row.ma) === id);
   if (!vehicle) return;
@@ -29,6 +32,7 @@ function detail_vehicle(id) {
   modal.showModal();
 }
 
+// Mở biểu mẫu thêm, sửa phương tiện hoặc lưu giấy tờ xe.
 function show_vehicles_form(action, id) {
   const { data, vehicle_field, group_field, today, submit } = create_form_context(action);
   if (action === 'form_vehicle') {

@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 const php = process.env.FLEET_PHP || 'C:\\xampp\\php\\php.exe';
 const base = process.env.FLEET_URL || 'http://127.0.0.1:8000';
+// Gọi công cụ PHP để tạo hoặc dọn dữ liệu phục vụ kịch bản kiểm thử.
 function fixture(action) {
   const result = spawnSync(php,['scripts/account-test-fixture.php',action],{encoding:'utf8',windowsHide:true});
   if (result.status !== 0) throw new Error(result.stderr || result.stdout);
   return result.stdout;
 }
+// Tạo phiên gọi API kiểm thử, đăng nhập và duy trì cookie cùng mã CSRF.
 async function client(username,password='Fleet@123') {
   let cookie='',csrf='';
+  // Gửi yêu cầu API trong phiên kiểm thử và cập nhật cookie, mã CSRF khi có.
   async function call(action,input,token=csrf) {
     const res = await fetch(`${base}/backend/api.php?action=${action}`,{method:input===undefined?'GET':'POST',headers:{Cookie:cookie,'Content-Type':'application/json','X-CSRF-Token':token},body:input===undefined?undefined:JSON.stringify(input)});
     cookie=res.headers.get('set-cookie')?.split(';')[0] || cookie;

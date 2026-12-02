@@ -1,4 +1,6 @@
 import { api } from './api.js';
+import { show_vehicle_map } from './monitoring-map.js';
+import { change_avatar } from './avatar.js';
 import { render_login } from './auth.js';
 import { table, toast } from './components.js';
 import { REFRESH_INTERVAL_MS, labels } from './config.js';
@@ -7,7 +9,7 @@ import { modal } from './dom.js';
 import { form_action } from './forms/index.js';
 import { view_image_modal } from './media.js';
 import { detail_driver } from './pages/drivers.js';
-import { expense_report, export_csv, report_table } from './pages/expenses.js';
+import { export_csv } from './pages/expenses.js';
 import { member_list } from './pages/members.js';
 import { my_profile } from './pages/profile.js';
 import { system_account_table, system_audit_table } from './pages/system.js';
@@ -16,6 +18,7 @@ import { has_role, manager } from './permissions.js';
 import { load_data, render_page, render_shell } from './shell.js';
 import { accounting_period, member_state, state, system_state } from './state.js';
 
+// Đăng ký các sự kiện giao diện, điều hướng và tự động cập nhật dữ liệu.
 function register_events() {
   document.addEventListener('click', async event => {
     const navigation_link = event.target.closest('#navigation-drawer nav a');
@@ -23,6 +26,7 @@ function register_events() {
     const target = event.target.closest('[data-action]');
     if (!target) return;
     const { action,id = '' } = target.dataset;
+    if (action === 'show_vehicle_map') { show_vehicle_map(id); return; }
     if (action === 'form_add_member') {
       if (!has_role('QUAN_LY') || target.disabled) return;
       target.disabled = true;
@@ -81,6 +85,7 @@ function register_events() {
     }
     if (action === 'close_navigation') { document.querySelector('#navigation-drawer').close(); return; }
     if (action === 'close_modal') { modal.close(); return; }
+    if (action === 'change_avatar') { change_avatar(); return; }
     if (action.startsWith('form_')) { form_action(action,id); return; }
     if (action === 'detail_vehicle') { detail_vehicle(id); return; }
     if (action === 'detail_driver') { detail_driver(id); return; }
@@ -143,7 +148,7 @@ function register_events() {
     }
     if (event.target.id === 'vehicle-status') { state.status = event.target.value; render_page(); }
     if (['report-from','report-to'].includes(event.target.id)) {
-      if (state.page === 'dashboard' && has_role('KE_TOAN') && !manager() && !has_role('DIEU_PHOI')) {
+      if (state.page === 'expenses' || (state.page === 'dashboard' && has_role('KE_TOAN') && !manager() && !has_role('DIEU_PHOI'))) {
         accounting_period.from = document.querySelector('#report-from').value;
         accounting_period.to = document.querySelector('#report-to').value;
         const focus_id = event.target.id;
@@ -151,8 +156,6 @@ function register_events() {
         document.getElementById(focus_id)?.focus();
         return;
       }
-      const report = expense_report();
-      document.querySelector('#report-table').innerHTML = report.from > report.to ? '<div class="empty">Ngày bắt đầu phải trước ngày kết thúc.</div>' : report_table(report);
     }
   });
   document.addEventListener('submit', async event => {

@@ -31,6 +31,7 @@ const form_handlers = {
   form_expense: show_expenses_form,
 };
 
+// Chuyển hành động mở biểu mẫu đến hàm xử lý tương ứng.
 function form_action(action, id) {
   return form_handlers[action]?.(action, id);
 }

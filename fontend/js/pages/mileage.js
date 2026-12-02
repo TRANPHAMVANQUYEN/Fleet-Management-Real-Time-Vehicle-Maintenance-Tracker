@@ -7,12 +7,14 @@ import { load_data } from '../shell.js';
 import { state } from '../state.js';
 import { date_time, e, number } from '../utils/format.js';
 
+// Hiển thị nhật ký số công tơ mét và quãng đường đã ghi nhận.
 function mileage() {
   return heading('Nhật ký quãng đường','Ghi nhận công tơ cuối chuyến và theo dõi số km tích lũy.',can_operate() ? button('Ghi số km','form_mileage','',true) : '')
     + panel(manager() ? 'Công tơ toàn đội xe' : 'Công tơ xe được phân công',table(['Phương tiện','Công tơ hiện tại','Km tích lũy','Trạng thái'],state.data.vehicles.map(row => [e(row.bien_so),`${number(row.odo_hien_tai)} km`,`${number(row.so_km_tich_luy)} km`,badge(row.trang_thai)])))
     + panel('Lịch sử công tơ',table(['Phương tiện','Chuyến phân công','Thời điểm','Công tơ','Km tích lũy','Nguồn'],state.data.mileage.map(row => [e(row.bien_so),row.ma_phan_cong ? `#${e(row.ma_phan_cong)} · ${e(row.ca_chuyen)}` : 'Ghi trực tiếp / dữ liệu cũ',date_time(row.do_luc),`${number(row.odo)} km`,`${number(row.so_km_tich_luy)} km`,e(labels[row.nguon])])));
 }
 
+// Lấy dữ liệu mới và mở biểu mẫu ghi quãng đường cho xe, chuyến hợp lệ.
 async function open_mileage_form() {
   await load_data(false);
   const data = state.data;
@@ -34,6 +36,7 @@ async function open_mileage_form() {
       const trip_select = dialog.querySelector('#field-assignment_id');
       const start = dialog.querySelector('#field-start_odo');
       const end = dialog.querySelector('#field-end_odo');
+      // Đồng bộ số công tơ mét đầu và lựa chọn chuyến theo xe đang chọn.
       const sync_vehicle = () => {
         const vehicle = vehicles.find(row => String(row.ma) === vehicle_select.value);
         start.value = vehicle?.odo_hien_tai ?? '';
@@ -51,6 +54,7 @@ async function open_mileage_form() {
     });
 }
 
+// Chuyển thao tác ghi nhật ký sang biểu mẫu quãng đường.
 function show_mileage_form(action, id) {
   if (action === 'form_mileage') {
     open_mileage_form().catch(error => toast(error.message));

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class Validation
 {
+    // Kiểm tra chuỗi bắt buộc và giới hạn độ dài, sau đó loại bỏ khoảng trắng hai đầu.
     public static function text(array $input, string $key, int $maximum = 150): string
     {
         $value = trim((string) ($input[$key] ?? ''));
@@ -12,6 +13,7 @@ final class Validation
         return $value;
     }
 
+    // Kiểm tra số hữu hạn và giá trị tối thiểu được phép.
     public static function number(array $input, string $key, float $minimum = 0): float
     {
         $value = $input[$key] ?? null;
@@ -21,6 +23,7 @@ final class Validation
         return (float) $value;
     }
 
+    // Kiểm tra mã định danh là số nguyên dương.
     public static function id(array $input, string $key = 'id'): int
     {
         $value = filter_var($input[$key] ?? null, FILTER_VALIDATE_INT);
@@ -30,6 +33,7 @@ final class Validation
         return $value;
     }
 
+    // Kiểm tra ngày giờ hợp lệ và chuẩn hóa về định dạng lưu trong cơ sở dữ liệu.
     public static function date_time(array $input, string $key): string
     {
         $value = str_replace('T', ' ', self::text($input, $key, 26));
@@ -42,6 +46,7 @@ final class Validation
         throw new InvalidArgumentException('Ngày giờ không hợp lệ.');
     }
 
+    // Kiểm tra giá trị đầu vào thuộc danh sách lựa chọn được phép.
     public static function choice(array $input, string $key, array $choices): string
     {
         $value = self::text($input, $key);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class Database
 {
+    // Tạo kết nối PDO và đặt múi giờ cho phiên làm việc với cơ sở dữ liệu.
     public static function connect(array $settings): PDO
     {
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',

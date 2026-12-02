@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 
 const base_url = process.env.FLEET_URL || 'http://127.0.0.1:8000';
+// Tạo phiên gọi API kiểm thử, đăng nhập và duy trì cookie cùng mã CSRF.
 async function client(username, password = 'Fleet@123') {
   let cookie = '';
   let csrf = '';
+  // Gửi yêu cầu API kiểm thử với phiên và mã CSRF rồi trả về phản hồi.
   async function request(action, input, token = csrf) {
     const response = await fetch(`${base_url}/backend/api.php?action=${action}`, {
       method: input === undefined ? 'GET' : 'POST',

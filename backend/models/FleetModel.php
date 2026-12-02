@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class FleetModel extends BaseModel
 {
+    // Tổng hợp dữ liệu hệ thống theo vai trò và phạm vi phương tiện người dùng được xem.
     public function snapshot(array $user): array
     {
         $roles = $user['roles'];
@@ -47,7 +48,16 @@ final class FleetModel extends BaseModel
             'schedules' => $this->rows("SELECT * FROM v_lich_bao_duong WHERE ma_xe IN ($filter)", $ids),
             'rules' => $is_internal ? $this->rows('SELECT * FROM quy_tac_bao_duong') : [],
             'documents' => $this->rows("SELECT g.*, x.bien_so FROM giay_to_xe g JOIN xe x ON x.ma=g.ma_xe WHERE g.ma_xe IN ($filter)", $ids),
-            'monitoring' => $this->rows("SELECT v.*, $current_status AS trang_thai FROM v_giam_sat_xe v JOIN xe x ON x.ma=v.ma_xe WHERE v.ma_xe IN ($filter)", $ids),
+            'monitoring' => $this->rows("SELECT v.*, $current_status AS trang_thai,
+                CASE WHEN v.vi_do IS NOT NULL AND v.kinh_do IS NOT NULL THEN v.vi_do ELSE m.vi_do END AS vi_do,
+                CASE WHEN v.vi_do IS NOT NULL AND v.kinh_do IS NOT NULL THEN v.kinh_do ELSE m.kinh_do END AS kinh_do,
+                CASE WHEN v.vi_do IS NOT NULL AND v.kinh_do IS NOT NULL THEN 'device' WHEN m.ma_xe IS NOT NULL THEN 'assigned' ELSE NULL END AS location_source,
+                CASE WHEN v.vi_do IS NULL OR v.kinh_do IS NULL THEN m.ten_dia_diem ELSE NULL END AS ten_dia_diem,
+                CASE WHEN v.vi_do IS NULL OR v.kinh_do IS NULL THEN m.dia_chi ELSE NULL END AS dia_chi,
+                CASE WHEN v.vi_do IS NULL OR v.kinh_do IS NULL THEN m.cap_nhat_luc ELSE v.vi_tri_luc END AS location_updated_at
+                FROM v_giam_sat_xe v JOIN xe x ON x.ma=v.ma_xe
+                LEFT JOIN vi_tri_xe_thu_cong m ON m.ma_xe=v.ma_xe
+                WHERE v.ma_xe IN ($filter)", $ids),
             'inspections' => $this->rows("SELECT k.*, x.bien_so FROM kiem_tra_xe k JOIN xe x ON x.ma=k.ma_xe WHERE k.ma_xe IN ($filter) ORDER BY k.thoi_diem DESC", $ids),
         ];
         $request_sql = "SELECT y.*, x.bien_so, COALESCE(NULLIF(y.hang_muc_khac, ''), h.ten) AS hang_muc, l.ma AS ma_lich_hen, l.ma_gara, l.bat_dau, l.ket_thuc, l.trang_thai AS trang_thai_lich_hen, g.ten AS gara, b.ma AS ma_lenh, b.trang_thai AS trang_thai_lenh, b.tiep_nhan_luc, b.hoan_thanh_luc, b.ban_giao_luc, b.ket_qua FROM yeu_cau_bao_duong y JOIN xe x ON x.ma=y.ma_xe JOIN hang_muc_bao_duong h ON h.ma=y.ma_hang_muc LEFT JOIN lich_hen_gara l ON l.ma_yeu_cau=y.ma AND l.trang_thai <> 'DA_HUY' LEFT JOIN gara g ON g.ma=l.ma_gara LEFT JOIN lenh_bao_duong b ON b.ma_yeu_cau=y.ma WHERE y.ma_xe IN ($filter)";

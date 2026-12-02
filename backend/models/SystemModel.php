@@ -9,6 +9,7 @@ final class SystemModel extends BaseModel
         'so_lan_thu_gui_toi_da' => [1, 20],
     ];
 
+    // Kiểm tra người dùng có vai trò quản trị viên hệ thống.
     private function authorize(array $user): void
     {
         if (!in_array('QUAN_TRI', $user['roles'], true)) {
@@ -17,6 +18,7 @@ final class SystemModel extends BaseModel
         }
     }
 
+    // Tổng hợp tài khoản, vai trò, cấu hình và dữ liệu quản trị được phép xem.
     public function snapshot(array $user): array
     {
         $this->authorize($user);
@@ -27,12 +29,14 @@ final class SystemModel extends BaseModel
             'roles' => $this->rows('SELECT * FROM vai_tro'),
             'settings' => $this->rows('SELECT c.*,a.ho_ten AS nguoi_sua FROM cau_hinh_he_thong c LEFT JOIN tai_khoan a ON a.ma=c.ma_nguoi_sua ORDER BY c.khoa'),
             'account_drivers' => $this->rows('SELECT ma,ho_ten,ma_tai_khoan FROM tai_xe ORDER BY ho_ten'),
+            'groups' => $this->rows('SELECT ma,ten FROM nhom_xe WHERE hoat_dong=1 ORDER BY ma'),
             'garages' => $this->rows('SELECT ma,ten,hoat_dong FROM gara WHERE hoat_dong=1 ORDER BY ten'),
             'role_permissions' => $this->rows('SELECT r.ma_vai_tro,q.ky_hieu,q.ten FROM vai_tro_quyen r JOIN quyen q ON q.ma=r.ma_quyen ORDER BY r.ma_vai_tro,q.ma'),
             'audit' => $this->rows('SELECT n.*,a.ho_ten,a.ten_dang_nhap FROM nhat_ky_he_thong n LEFT JOIN tai_khoan a ON a.ma=n.ma_tai_khoan ORDER BY n.ma DESC LIMIT 100'),
         ];
     }
 
+    // Lưu trạng thái, vai trò và liên kết hồ sơ tài khoản với các ràng buộc quản trị.
     public function save_account(array $input, array $user): void
     {
         $this->authorize($user);
@@ -63,7 +67,18 @@ final class SystemModel extends BaseModel
             $garage_id = in_array('GARA', $symbols, true) ? Validation::id($input, 'garage_id') : null;
             if ($garage_id && !$this->rows('SELECT ma FROM gara WHERE ma=? AND hoat_dong=1', [$garage_id])) throw new InvalidArgumentException('Gara không tồn tại hoặc đã ngừng hoạt động.');
             $linked = $id ? ($this->rows('SELECT ma FROM tai_xe WHERE ma_tai_khoan=? FOR UPDATE', [$id])[0] ?? null) : null;
-            $driver_id = in_array('TAI_XE', $symbols, true) ? Validation::id($input, 'driver_id') : null;
+            $create_driver = in_array('TAI_XE', $symbols, true) && ($input['create_driver'] ?? false) === true;
+            if ($create_driver && $linked) throw new InvalidArgumentException('Tài khoản đã có hồ sơ tài xế liên kết; không tạo hồ sơ thay thế.');
+            $driver_id = in_array('TAI_XE', $symbols, true) && !$create_driver ? Validation::id($input, 'driver_id') : null;
+            $driver_profile = null;
+            if ($create_driver) {
+                $group = Validation::id($input, 'group_id');
+                if (!$this->rows('SELECT ma FROM nhom_xe WHERE ma=? AND hoat_dong=1', [$group])) throw new InvalidArgumentException('Nhóm xe không hoạt động hoặc không tồn tại.');
+                $issued = Validation::date_time($input, 'issued');
+                $expires = Validation::date_time($input, 'expires');
+                if ($expires < $issued) throw new InvalidArgumentException('Ngày hết hạn giấy phép phải sau hoặc bằng ngày cấp.');
+                $driver_profile = [$group, Validation::text($input, 'phone', 30), Validation::text($input, 'license', 40), Validation::text($input, 'grade', 15), $issued, $expires];
+            }
             if ($linked && $driver_id && (int) $linked['ma'] !== $driver_id) throw new InvalidArgumentException('Không được đổi hồ sơ tài xế đã liên kết để bảo toàn lịch sử.');
             if ($driver_id) {
                 $driver = $this->rows('SELECT ma_tai_khoan FROM tai_xe WHERE ma=? FOR UPDATE', [$driver_id]);
@@ -83,12 +98,19 @@ final class SystemModel extends BaseModel
             }
             foreach (array_diff($old_roles, $role_ids) as $role_id) $this->execute('DELETE FROM tai_khoan_vai_tro WHERE ma_tai_khoan=? AND ma_vai_tro=?', [$id,$role_id]);
             foreach (array_diff($role_ids, $old_roles) as $role_id) $this->execute('INSERT INTO tai_khoan_vai_tro (ma_tai_khoan,ma_vai_tro,ma_nguoi_cap) VALUES (?,?,?)', [$id,$role_id,$user['ma']]);
+            if ($driver_profile !== null) {
+                [$group, $phone, $license, $grade, $issued, $expires] = $driver_profile;
+                $this->execute('INSERT INTO tai_xe (ma_tai_khoan,ma_nhom_xe,ho_ten,dien_thoai) VALUES (?,?,?,?)', [$id,$group,$name,$phone]);
+                $driver_id = (int) $this->database->lastInsertId();
+                $this->execute('INSERT INTO giay_phep_lai_xe (ma_tai_xe,so_giay_phep,hang,ngay_cap,ngay_het_han) VALUES (?,?,?,?,?)', [$driver_id,$license,$grade,$issued,$expires]);
+            }
             if ($driver_id) $this->execute('UPDATE tai_xe SET ma_tai_khoan=? WHERE ma=?', [$id,$driver_id]);
             $this->audit_detail((int) $user['ma'], $before ? 'UPDATE_SYSTEM_ACCOUNT' : 'CREATE_SYSTEM_ACCOUNT', 'tai_khoan', $id,
                 ['before' => $before, 'old_role_ids' => $old_roles, 'after' => ['name'=>$name,'email'=>$email,'status'=>$status,'garage_id'=>$garage_id,'driver_id'=>$driver_id,'role_ids'=>$role_ids]]);
         });
     }
 
+    // Kiểm tra và lưu giá trị cấu hình hệ thống được phép chỉnh sửa.
     public function save_setting(array $input, array $user): void
     {
         $this->authorize($user);
@@ -104,6 +126,7 @@ final class SystemModel extends BaseModel
         });
     }
 
+    // Tra cứu nhật ký hệ thống theo bộ lọc và phân trang.
     public function audit_log(array $input, array $user): array
     {
         $this->authorize($user);
@@ -126,6 +149,7 @@ final class SystemModel extends BaseModel
         return ['rows'=>$this->rows('SELECT n.*,a.ho_ten,a.ten_dang_nhap'.$sql.' ORDER BY n.ma DESC LIMIT 50 OFFSET '.(($page-1)*50), $params), 'page'=>$page,'total'=>$total];
     }
 
+    // Lưu nhật ký quản trị kèm chi tiết thay đổi của bản ghi.
     private function audit_detail(int $user_id, string $action, string $table, ?int $id, array $detail): void
     {
         $this->execute('INSERT INTO nhat_ky_he_thong (ma_tai_khoan,hanh_dong,bang_du_lieu,ma_ban_ghi,noi_dung) VALUES (?,?,?,?,?)', [$user_id,$action,$table,$id,json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);

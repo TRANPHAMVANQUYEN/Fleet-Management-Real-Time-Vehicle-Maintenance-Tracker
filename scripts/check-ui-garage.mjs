@@ -9,6 +9,7 @@ const chrome_path = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrom
 const output_path = path.resolve('tmp/garage-review');
 await mkdir(output_path,{ recursive:true });
 const browser = spawn(chrome_path,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',`--user-data-dir=${path.join(output_path,'chrome-garage')}`,'--remote-debugging-port=9248','about:blank'],{ windowsHide:true,stdio:'ignore' });
+// Tạm chờ trong kịch bản kiểm thử để đồng bộ với thao tác bất đồng bộ.
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve,milliseconds));
 let socket;
 try {
@@ -35,6 +36,7 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text + ': ' + (message.params.exceptionDetails.exception?.description || ''));
   });
+  // Gửi lệnh Chrome DevTools và chờ phản hồi hoặc báo lỗi quá thời gian.
   function command(method,params = {}) {
     return new Promise((resolve,reject) => {
       const id = ++next_id;
@@ -43,11 +45,13 @@ try {
       socket.send(JSON.stringify({ id,method,params }));
     });
   }
+  // Thực thi biểu thức kiểm thử trong trang trình duyệt và trả về kết quả.
   async function evaluate(expression) {
     const response = await command('Runtime.evaluate',{ expression:browser_expression(expression),returnByValue:true,awaitPromise:true });
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || 'Lỗi JavaScript');
     return response.result.value;
   }
+  // Chờ điều kiện giao diện thỏa mãn hoặc dừng kiểm thử khi quá thời gian.
   async function wait_for(expression) {
     for (let attempt=0;attempt<60;attempt++) {
       if (await evaluate(expression)) return;
@@ -55,6 +59,7 @@ try {
     }
     throw new Error(`Không tìm thấy trạng thái: ${expression}`);
   }
+  // Chụp màn hình trình duyệt để lưu bằng chứng kiểm thử.
   async function screenshot(name) {
     const result = await command('Page.captureScreenshot',{ format:'png',captureBeyondViewport:false });
     await writeFile(path.join(output_path,name),Buffer.from(result.data,'base64'));
@@ -70,15 +75,19 @@ try {
   await command('Network.clearBrowserCookies');
   await command('Page.navigate',{url:`${base_url}/fontend/`});
   await wait_for('!!document.querySelector("#auth-form")');
+  // Đăng nhập tài khoản dùng cho kịch bản kiểm thử và chờ giao diện sẵn sàng.
   async function login(username) {
     await evaluate(`document.querySelector('[name=username]').value=${JSON.stringify(username)};document.querySelector('[name=password]').value='Fleet@123';document.querySelector('#auth-form').requestSubmit()`);
     await wait_for('!!document.querySelector(".shell")');
   }
+  // Điều hướng đến trang cần kiểm thử và chờ nội dung được hiển thị.
   async function navigate(page) {
     await evaluate(`location.hash=${JSON.stringify(page)}`);
     await wait_for(`state.page === ${JSON.stringify(page)}`);
   }
+  // Đọc các số liệu thống kê gara đang hiển thị trên trang.
   const stats=()=>evaluate('Array.from(document.querySelectorAll(".garage-stats .stat-value"),node=>node.textContent.trim())');
+  // Lấy danh sách tiêu đề khu vực trong trang để kiểm tra bố cục.
   const headings=()=>evaluate('Array.from(document.querySelectorAll("#page-content h2"),node=>node.textContent)');
   await login('garage');
   assert.equal(await evaluate('document.querySelector("h1").textContent'),'Tổng quan gara');
@@ -105,6 +114,7 @@ try {
   // In-memory HTTP responses exercise populated UI and button wiring without DB writes.
   // The PHP test executes the actual controller transitions in a rolled-back transaction.
   const garage_id=original.current_garage.ma;
+  // Tạo dữ liệu yêu cầu bảo dưỡng cho các trạng thái giao diện gara cần kiểm tra.
   const record=(ma,status,order,extra={})=>({ma,ma_xe:ma,bien_so:'QA-GARA-'+String(ma).slice(-2),hang_muc:'Kiểm tra hệ thống phanh',mo_ta:'Kiểm tra an toàn <script>window.untrusted=true</script>',ma_gara:garage_id,gara:original.current_garage.ten,trang_thai:status,trang_thai_lenh:order,ma_lenh:order ? ma : null,trang_thai_lich_hen:'DA_XAC_NHAN',muc_do:'BINH_THUONG',bat_dau:'2026-11-25 10:00:00',ket_thuc:'2026-11-25 14:00:00',tiep_nhan_luc:order ? '2026-11-25 10:05:00' : null,hoan_thanh_luc:null,ban_giao_luc:null,ket_qua:null,...extra});
   const mock={...original,updated_at:'2026-11-25T12:00:00+07:00',requests:[
     record(99900001,'DA_DAT_LICH',null,{muc_do:'KHAN_CAP'}),

@@ -9,6 +9,7 @@ const chrome_path = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrom
 const output_path = path.resolve('.qa');
 await mkdir(output_path,{ recursive:true });
 const browser = spawn(chrome_path,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',`--user-data-dir=${path.join(output_path,'chrome-account-actions')}`,'--remote-debugging-port=9232','about:blank'],{ windowsHide:true,stdio:'ignore' });
+// Tạm chờ trong kịch bản kiểm thử để đồng bộ với thao tác bất đồng bộ.
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve,milliseconds));
 let socket;
 try {
@@ -35,6 +36,7 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text + ': ' + (message.params.exceptionDetails.exception?.description || ''));
   });
+  // Gửi lệnh Chrome DevTools và chờ phản hồi hoặc báo lỗi quá thời gian.
   function command(method,params = {}) {
     return new Promise((resolve,reject) => {
       const id = ++next_id;
@@ -43,11 +45,13 @@ try {
       socket.send(JSON.stringify({ id,method,params }));
     });
   }
+  // Thực thi biểu thức kiểm thử trong trang trình duyệt và trả về kết quả.
   async function evaluate(expression) {
     const response = await command('Runtime.evaluate',{ expression:browser_expression(expression),returnByValue:true,awaitPromise:true });
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || 'Lỗi JavaScript');
     return response.result.value;
   }
+  // Chờ điều kiện giao diện thỏa mãn hoặc dừng kiểm thử khi quá thời gian.
   async function wait_for(expression) {
     for (let attempt=0;attempt<60;attempt++) {
       if (await evaluate(expression)) return;
@@ -55,6 +59,7 @@ try {
     }
     throw new Error(`Không tìm thấy trạng thái: ${expression}`);
   }
+  // Chụp màn hình trình duyệt để lưu bằng chứng kiểm thử.
   async function screenshot(name) {
     const result = await command('Page.captureScreenshot',{ format:'png',captureBeyondViewport:false });
     await writeFile(path.join(output_path,name),Buffer.from(result.data,'base64'));
@@ -65,6 +70,7 @@ try {
   await command('Page.enable');
   await command('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   const php=process.env.FLEET_PHP || 'C:\\xampp\\php\\php.exe';
+  // Gọi công cụ PHP để tạo hoặc dọn dữ liệu phục vụ kịch bản kiểm thử.
   function fixture(action) {
     const result=spawnSync(php,['scripts/account-test-fixture.php',action],{encoding:'utf8',windowsHide:true});
     if(result.status!==0) throw new Error(result.stderr || result.stdout);
@@ -82,8 +88,10 @@ try {
     await evaluate(`location.hash='drivers'`);
     await wait_for('!!document.querySelector("[data-action=detail_driver]")');
     await evaluate(`document.querySelector('[data-action="detail_driver"][data-id="${test.driver_id}"]').click()`);
+    // Thực hiện thao tác kiểm thử và xử lý hộp thoại xác nhận theo lựa chọn yêu cầu.
     async function respond(action,accept) {
       const handled=new Promise((resolve,reject)=>{
+        // Tiếp nhận sự kiện mở hộp thoại JavaScript và phản hồi xác nhận trong kiểm thử.
         const listener=async event=>{
           if(JSON.parse(event.data).method!=='Page.javascriptDialogOpening') return;
           socket.removeEventListener('message',listener);

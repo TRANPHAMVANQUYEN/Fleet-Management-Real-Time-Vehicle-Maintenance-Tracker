@@ -1,5 +1,6 @@
 import { garage_timestamp } from '../../utils/time.js';
 
+// Phân nhóm công việc bảo dưỡng của gara theo tiến độ và mức độ cần chú ý.
 function garage_workload(data, garage_id) {
   const rows = data.requests.filter(row => garage_id && String(row.ma_gara) === String(garage_id));
   const now = new Date(data.updated_at).getTime();

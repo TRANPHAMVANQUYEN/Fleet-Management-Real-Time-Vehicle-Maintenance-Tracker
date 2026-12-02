@@ -6,6 +6,7 @@ final class MaintenanceModel extends BaseModel
     public const MAINTENANCE_WARNING_KM = 200;
     public const MAINTENANCE_WARNING_DAYS = 7;
 
+    // Kiểm tra quyền với xe và tạo yêu cầu bảo dưỡng kèm ảnh, hạng mục và mức độ.
     public function create_request(array $input, array $user): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');
@@ -43,6 +44,7 @@ final class MaintenanceModel extends BaseModel
         }
     }
 
+    // Kiểm tra quyền và trạng thái để thực hiện từng bước của quy trình bảo dưỡng.
     public function transition(array $input, array $user): void
     {
         $request_id = Validation::id($input);
@@ -122,6 +124,7 @@ final class MaintenanceModel extends BaseModel
         });
     }
 
+    // Kiểm tra lịch xe và gara trước khi lưu lịch hẹn bảo dưỡng.
     private function book(array $input, array $request, int $user_id): void
     {
         $start = Validation::date_time($input, 'start');
@@ -141,6 +144,7 @@ final class MaintenanceModel extends BaseModel
         $this->execute("INSERT INTO lich_hen_gara (ma_yeu_cau, ma_xe, ma_gara, ma_nguoi_chot, bat_dau, ket_thuc, trang_thai, nguon_xac_nhan, xac_nhan_luc, ghi_chu) VALUES (?, ?, ?, ?, ?, ?, 'DA_XAC_NHAN', 'THU_CONG', NOW(), 'Quản lý xác nhận thủ công với gara')", [$request['ma'], $request['ma_xe'], $garage_id, $user_id, $start, $end]);
     }
 
+    // Lưu chu kỳ, ngưỡng nhắc trước và mốc áp dụng bảo dưỡng cho xe.
     public function save_rule(array $input, int $user_id): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');

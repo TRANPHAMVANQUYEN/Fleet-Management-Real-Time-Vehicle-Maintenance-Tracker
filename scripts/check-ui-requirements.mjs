@@ -9,6 +9,7 @@ const chrome_path = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrom
 const output_path = path.resolve('.qa');
 await mkdir(output_path,{ recursive:true });
 const browser = spawn(chrome_path,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',`--user-data-dir=${path.join(output_path,'chrome-requirements')}`,'--remote-debugging-port=9230','about:blank'],{ windowsHide:true,stdio:'ignore' });
+// Tạm chờ trong kịch bản kiểm thử để đồng bộ với thao tác bất đồng bộ.
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve,milliseconds));
 let socket;
 try {
@@ -35,6 +36,7 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text + ': ' + (message.params.exceptionDetails.exception?.description || ''));
   });
+  // Gửi lệnh Chrome DevTools và chờ phản hồi hoặc báo lỗi quá thời gian.
   function command(method,params = {}) {
     return new Promise((resolve,reject) => {
       const id = ++next_id;
@@ -43,11 +45,13 @@ try {
       socket.send(JSON.stringify({ id,method,params }));
     });
   }
+  // Thực thi biểu thức kiểm thử trong trang trình duyệt và trả về kết quả.
   async function evaluate(expression) {
     const response = await command('Runtime.evaluate',{ expression:browser_expression(expression),returnByValue:true,awaitPromise:true });
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || 'Lỗi JavaScript');
     return response.result.value;
   }
+  // Chờ điều kiện giao diện thỏa mãn hoặc dừng kiểm thử khi quá thời gian.
   async function wait_for(expression) {
     for (let attempt=0;attempt<60;attempt++) {
       if (await evaluate(expression)) return;
@@ -56,6 +60,7 @@ try {
     const detail = await evaluate('[...document.querySelectorAll(".form-error")].map(node=>node.textContent).filter(Boolean).join("; ")');
     throw new Error(`Không tìm thấy trạng thái: ${expression}. ${detail}`);
   }
+  // Chụp màn hình trình duyệt để lưu bằng chứng kiểm thử.
   async function screenshot(name) {
     const result = await command('Page.captureScreenshot',{ format:'png',captureBeyondViewport:false });
     await writeFile(path.join(output_path,name),Buffer.from(result.data,'base64'));
@@ -64,24 +69,29 @@ try {
   await command('Runtime.enable');
   await command('Page.enable');
   await command('Emulation.setDeviceMetricsOverride',{ width:1440,height:1000,deviceScaleFactor:1,mobile:false });
+  // Đăng nhập tài khoản dùng cho kịch bản kiểm thử và chờ giao diện sẵn sàng.
   async function login(username) {
     await wait_for('!!document.querySelector("#auth-form")');
     await evaluate(`document.querySelector('[name=username]').value=${JSON.stringify(username)}; document.querySelector('[name=password]').value='Fleet@123'; document.querySelector('#auth-form').requestSubmit();`);
     await wait_for('!!document.querySelector(".shell")');
   }
+  // Đăng xuất tài khoản kiểm thử và chờ biểu mẫu đăng nhập xuất hiện.
   async function logout() {
     await evaluate('document.querySelector(".topbar [data-action=logout]").click()');
     await wait_for('!!document.querySelector("#auth-form")');
   }
+  // Mở trang có tên yêu cầu và chờ điều hướng hoàn tất trong kiểm thử.
   async function page(name) {
     await evaluate(`location.hash=${JSON.stringify(name)}`);
     await wait_for(`document.querySelector('nav a.active')?.getAttribute('href') === '#${name}'`);
   }
+  // Chờ ảnh tải xong và kiểm tra các ảnh không hiển thị được.
   async function loadedImages() {
     await wait_for('[...document.images].every(img => img.complete)');
     const broken = await evaluate('[...document.images].filter(img => img.getAttribute("src") && !img.naturalWidth).map(img => img.src)');
     assert.deepEqual(broken,[], 'Ảnh bị lỗi');
   }
+  // Kiểm tra menu điều hướng và bố cục giao diện ở chiều rộng được chỉ định.
   async function checkNavigation(width) {
     assert.equal(await evaluate('document.querySelector("#navigation-drawer").open'),false);
     assert.equal(await evaluate('document.querySelector(".workspace").getBoundingClientRect().left'),0);

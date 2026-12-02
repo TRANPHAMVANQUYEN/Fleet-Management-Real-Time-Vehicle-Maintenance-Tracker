@@ -9,6 +9,7 @@ const chrome_path = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrom
 const output_path = path.resolve('tmp/pending-assignment-review');
 await mkdir(output_path,{ recursive:true });
 const browser = spawn(chrome_path,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',`--user-data-dir=${path.join(output_path,'chrome-pending-assignments')}`,'--remote-debugging-port=9254','about:blank'],{ windowsHide:true,stdio:'ignore' });
+// Tạm chờ trong kịch bản kiểm thử để đồng bộ với thao tác bất đồng bộ.
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve,milliseconds));
 let socket;
 try {
@@ -35,6 +36,7 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text + ': ' + (message.params.exceptionDetails.exception?.description || ''));
   });
+  // Gửi lệnh Chrome DevTools và chờ phản hồi hoặc báo lỗi quá thời gian.
   function command(method,params = {}) {
     return new Promise((resolve,reject) => {
       const id = ++next_id;
@@ -43,11 +45,13 @@ try {
       socket.send(JSON.stringify({ id,method,params }));
     });
   }
+  // Thực thi biểu thức kiểm thử trong trang trình duyệt và trả về kết quả.
   async function evaluate(expression) {
     const response = await command('Runtime.evaluate',{ expression:browser_expression(expression),returnByValue:true,awaitPromise:true });
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || 'Lỗi JavaScript');
     return response.result.value;
   }
+  // Chờ điều kiện giao diện thỏa mãn hoặc dừng kiểm thử khi quá thời gian.
   async function wait_for(expression) {
     for (let attempt=0;attempt<60;attempt++) {
       if (await evaluate(expression)) return;
@@ -55,6 +59,7 @@ try {
     }
     throw new Error(`Không tìm thấy trạng thái: ${expression}`);
   }
+  // Chụp màn hình trình duyệt để lưu bằng chứng kiểm thử.
   async function screenshot(name) {
     const result = await command('Page.captureScreenshot',{ format:'png',captureBeyondViewport:false });
     await writeFile(path.join(output_path,name),Buffer.from(result.data,'base64'));
@@ -69,12 +74,15 @@ try {
   await command('Network.setCacheDisabled',{cacheDisabled:true});
   await command('Network.clearBrowserCookies');
   await command('Page.navigate',{url:`${base_url}/fontend/`});await wait_for('!!document.querySelector("#auth-form")');
+  // Đăng nhập tài khoản dùng cho kịch bản kiểm thử và chờ giao diện sẵn sàng.
   async function login(name){await evaluate(`document.querySelector('[name=username]').value=${JSON.stringify(name)};document.querySelector('[name=password]').value='Fleet@123';document.querySelector('#auth-form').requestSubmit()`);await wait_for('!!document.querySelector(".shell")');}
   await login('dispatcher');await evaluate(`location.hash='assignments'`);await wait_for('state.page === "assignments"');
   assert.deepEqual(errors,[]);
   assert.equal(await evaluate(`!!document.querySelector('[data-action=refresh]')`),true,await evaluate('document.querySelector("#page-content").innerText'));
   const original=await evaluate('state.data');const now=Date.parse(original.updated_at);
+  // Tạo mốc thời gian kiểm thử theo độ lệch và múi giờ Việt Nam.
   const stamp=offset=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(now+offset));
+  // Tạo bản ghi đầu vào cho các trường hợp kiểm thử của kịch bản.
   const row=(ma,status,extra={})=>({ma,ma_xe:9994001,ma_tai_xe:9995001,bien_so:'QA-PENDING-A',ho_ten:'QA Driver A',ca_chuyen:'QA original trip',bat_dau:stamp(3600000)+'.000000',ket_thuc:stamp(7200000)+'.000000',trang_thai:status,xac_nhan_luc:null,revision:'a'.repeat(64),...extra});
   const mock={...original,vehicles:[...original.vehicles,{ma:9994001,bien_so:'QA-PENDING-A',trang_thai:'SAN_SANG'},{ma:9994002,bien_so:'QA-PENDING-B',trang_thai:'SAN_SANG'}],drivers:[...original.drivers,...[1,2].map(i=>({ma:9995000+i,ho_ten:'QA Driver '+(i===1?'A':'B'),hoat_dong:1,ma_tai_khoan:9996000+i,trang_thai_tai_khoan:'HOAT_DONG',vai_tro_tai_khoan:'TAI_XE'}))],assignments:[row(9993001,'CHO_XAC_NHAN'),row(9993002,'DA_XAC_NHAN',{xac_nhan_luc:stamp(0)}),row(9993003,'DANG_THUC_HIEN',{xac_nhan_luc:stamp(0)}),row(9993004,'HOAN_TAT',{xac_nhan_luc:stamp(0)}),row(9993005,'DA_HUY',{ly_do_huy:'QA cancelled'}),row(9993006,'CHO_XAC_NHAN',{bat_dau:stamp(-7200000)+'.000000',ket_thuc:stamp(-3600000)+'.000000'}),row(9993007,'CHO_XAC_NHAN',{xac_nhan_luc:stamp(0)})]};
   const calls=[];const failures=[];

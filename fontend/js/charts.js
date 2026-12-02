@@ -1,5 +1,6 @@
 import { e } from './utils/format.js';
 
+// Tạo biểu đồ vành khuyên và chú giải từ các nhóm dữ liệu.
 function render_donut_chart(slices, total, center_title, center_sub) {
   const r = 56;
   const c = 2 * Math.PI * r;
@@ -38,34 +39,38 @@ function render_donut_chart(slices, total, center_title, center_sub) {
   `;
 }
 
-function render_bar_chart(items, height = 210) {
+// Tạo biểu đồ cột với nhãn, giá trị và tùy chọn cuộn ngang.
+function render_bar_chart(items, height = 210, options = {}) {
+  const { show_labels = true, scrollable = false } = options;
   if (!items.length) return '<div class="empty">Chưa có dữ liệu để lập biểu đồ.</div>';
   const max_val = Math.max(...items.map(i => i.val), 1);
-  const w = 480;
+  const baseline = height - (show_labels ? 42 : 20);
+  const w = scrollable ? Math.max(320, items.length * 64 + 60) : 480;
   const padding_x = 30;
   const avail_w = w - padding_x * 2;
   const bar_w = Math.min(48, Math.max(26, Math.floor(avail_w / items.length) - 16));
   const step = avail_w / items.length;
 
   const bars = items.map((item, idx) => {
-    const bar_h = Math.max(8, Math.round((item.val / max_val) * (height - 75)));
+    const bar_h = Math.max(8, Math.round((item.val / max_val) * (height - (show_labels ? 75 : 53))));
     const x = padding_x + idx * step + (step - bar_w) / 2;
-    const y = height - 42 - bar_h;
+    const y = baseline - bar_h;
     return `
-      <g class="bar-group">
+      <g class="bar-group"${scrollable ? ` tabindex="0" role="img" aria-label="${e(item.label)}: ${e(item.formatted)}"` : ''}>
+        <title>${e(item.label)}: ${e(item.formatted)}</title>
         <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bar_w}" height="${bar_h}" rx="5" fill="${item.color || 'var(--primary)'}" opacity="0.95">
           <title>${e(item.label)}: ${e(item.formatted)}</title>
         </rect>
         <text x="${(x + bar_w/2).toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${e(item.formatted_short || item.formatted)}</text>
-        <text x="${(x + bar_w/2).toFixed(1)}" y="${(height - 20).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink-secondary)">${e(item.label)}</text>
+        ${show_labels ? `<text x="${(x + bar_w/2).toFixed(1)}" y="${(height - 20).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="650" fill="var(--ink-secondary)">${e(item.label)}</text>` : ''}
       </g>
     `;
   }).join('');
 
   return `
-    <div class="bar-chart-wrap">
-      <svg class="bar-chart-svg" viewBox="0 0 ${w} ${height}" preserveAspectRatio="xMidYMid meet">
-        <line x1="${padding_x}" y1="${height - 42}" x2="${w - padding_x}" y2="${height - 42}" stroke="var(--line-strong)" stroke-width="1.5"/>
+    <div class="bar-chart-wrap${scrollable ? ' bar-chart-wrap--scrollable' : ''}"${scrollable ? ' tabindex="0" role="region" aria-label="Biểu đồ theo phương tiện, cuộn ngang để xem các xe"' : ''}>
+      <svg class="bar-chart-svg"${scrollable ? ` style="width:${w}px;min-width:100%;height:${height}px"` : ''} viewBox="0 0 ${w} ${height}" preserveAspectRatio="xMidYMid meet">
+        <line x1="${padding_x}" y1="${baseline}" x2="${w - padding_x}" y2="${baseline}" stroke="var(--line-strong)" stroke-width="1.5"/>
         <line x1="${padding_x}" y1="${Math.round(height/2 - 10)}" x2="${w - padding_x}" y2="${Math.round(height/2 - 10)}" stroke="var(--line)" stroke-dasharray="4 4"/>
         ${bars}
       </svg>

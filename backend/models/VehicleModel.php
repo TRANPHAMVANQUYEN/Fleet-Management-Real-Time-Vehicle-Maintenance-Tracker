@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class VehicleModel extends BaseModel
 {
+    // Kiểm tra thông tin và thêm mới hoặc cập nhật hồ sơ phương tiện.
     public function save(array $input, int $user_id): void
     {
         $plate = strtoupper(preg_replace('/[\s.\-]/u', '', Validation::text($input, 'plate', 20)));
@@ -26,6 +27,7 @@ final class VehicleModel extends BaseModel
         });
     }
 
+    // Chuyển xe sang ngừng sử dụng khi không còn phân công hoặc bảo dưỡng chưa hoàn tất.
     public function archive(int $vehicle_id, int $user_id): void
     {
         $this->transaction(function () use ($vehicle_id, $user_id): void {
@@ -40,6 +42,7 @@ final class VehicleModel extends BaseModel
         });
     }
 
+    // Tạo hồ sơ tài xế và giấy phép lái xe sau khi kiểm tra dữ liệu.
     public function save_driver(array $input, int $user_id): void
     {
         $this->transaction(function () use ($input, $user_id): void {
@@ -57,6 +60,7 @@ final class VehicleModel extends BaseModel
         });
     }
 
+    // Kiểm tra ngày hiệu lực và lưu giấy tờ của phương tiện.
     public function save_document(array $input, int $user_id): void
     {
         $vehicle_id = Validation::id($input, 'vehicle_id');

@@ -8,6 +8,7 @@ if (location.port === '5500' && ['127.0.0.1', 'localhost'].includes(location.hos
   api_endpoint.pathname = '/vietfleet/backend/api.php';
 }
 const API_URL = api_endpoint.href;
+// Gửi yêu cầu đến backend, kèm phiên và CSRF khi cần, rồi xử lý kết quả JSON hoặc lỗi.
 async function api(action, input) {
   const response = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
     method: input === undefined ? 'GET' : 'POST', credentials: 'include',

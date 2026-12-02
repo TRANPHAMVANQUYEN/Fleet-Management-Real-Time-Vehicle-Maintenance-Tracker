@@ -7,6 +7,7 @@ import { has_role } from '../permissions.js';
 import { member_state, state } from '../state.js';
 import { date_time, e, number } from '../utils/format.js';
 
+// Tạo danh sách thành viên đã lọc theo nội dung tìm kiếm và vai trò.
 function member_list() {
   const query = member_state.search.trim().toLocaleLowerCase('vi');
   const members = (state.data.members || []).filter(row => `${row.ten_dang_nhap} ${row.ho_ten} ${row.thu_dien_tu}`.toLocaleLowerCase('vi').includes(query) && (!member_state.role || String(row.vai_tro || '').split(',').includes(member_state.role)));
@@ -17,6 +18,7 @@ function member_list() {
   }));
 }
 
+// Hiển thị trang quản lý thành viên và các thao tác thêm, tạo hoặc gỡ liên kết.
 function members() {
   const rows = state.data.members || [];
   const actions = button('Thêm tài khoản có sẵn','form_add_member') + button('Tạo thành viên mới','form_create_member','',true);
@@ -26,6 +28,7 @@ function members() {
     + panel('Thành viên của tôi',`<div class="toolbar"><label class="field">Tìm thành viên<input id="member-search" type="search" value="${e(member_state.search)}" placeholder="Họ tên, tài khoản, email"></label><label class="field">Vai trò<select id="member-role"><option value="">Tất cả vai trò</option>${['DIEU_PHOI','KE_TOAN','TAI_XE','GARA'].map(role=>`<option value="${role}" ${member_state.role === role ? 'selected' : ''}>${e(labels[role])}</option>`).join('')}</select></label></div><div id="member-list">${member_list()}</div>`);
 }
 
+// Mở biểu mẫu tạo tài khoản thành viên và thông tin tài xế khi cần.
 function show_members_form(action, id) {
   const { group_field, today, submit } = create_form_context(action);
   if (action === 'form_create_member') {
@@ -36,6 +39,7 @@ function show_members_form(action, id) {
       + '<p class="subtle member-form-note">Tài khoản được kích hoạt và thêm vào danh sách của bạn sau khi lưu. Mỗi thành viên chỉ thuộc một quản lý.</p>',submit('create_member'),'Tạo thành viên',dialog=>{
         const role = dialog.querySelector('[name=role]');
         const driver = dialog.querySelector('#member-driver-fields');
+        // Hiện hoặc ẩn nhóm trường hồ sơ theo vai trò tài xế được chọn.
         const update = () => {
           const enabled = role.value === 'TAI_XE';
           driver.hidden = !enabled;

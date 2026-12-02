@@ -7,6 +7,7 @@ import { can_dispatch, has_role } from '../permissions.js';
 import { state } from '../state.js';
 import { date_time, e } from '../utils/format.js';
 
+// Tạo các thao tác phân công phù hợp với vai trò và trạng thái chuyến.
 function assignment_actions(row) {
   if (row.trang_thai === 'CHO_XAC_NHAN') {
     if (row.xac_nhan_luc) return 'Phân công đã được xử lý. Vui lòng làm mới.';
@@ -18,6 +19,7 @@ function assignment_actions(row) {
   return can_dispatch() && ['DA_XAC_NHAN','DANG_THUC_HIEN'].includes(row.trang_thai) ? button('Hoàn tất','finish_assignment',row.ma) : '—';
 }
 
+// Hiển thị danh sách phân công cùng lịch, trạng thái và thao tác được phép.
 function assignments() {
   return heading('Phân công tài xế',can_dispatch() ? 'Phân công chờ tài xế xác nhận có thể sửa hoặc xóa. Sau khi nhận chuyến, phân công được khóa chỉnh sửa.' : 'Phân công mới cần được tài xế xác nhận trước khi vận hành.',`<button class="button" data-action="refresh">${icon('refresh')}Làm mới</button>${can_dispatch() ? button('Tạo phân công','form_assignment','',true) : ''}`)
     + panel('Nhật ký phân công',table(['Phương tiện','Tài xế','Ca / chuyến','Bắt đầu','Kết thúc','Trạng thái','Thao tác'],state.data.assignments.map(row => [
@@ -31,6 +33,7 @@ function assignments() {
     ])));
 }
 
+// Mở biểu mẫu tạo hoặc chỉnh sửa phân công xe và tài xế.
 function show_assignments_form(action, id) {
   const { data, submit } = create_form_context(action);
   if (['form_assignment','form_edit_assignment'].includes(action)) {

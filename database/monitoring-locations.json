@@ -1,0 +1,56 @@
+[
+  {
+    "bien_so": "51C12345",
+    "ten_dia_diem": "SC VivoCity",
+    "dia_chi": "1058 Nguyễn Văn Linh, phường Tân Hưng, TP. Hồ Chí Minh",
+    "vi_do": 10.7299311,
+    "kinh_do": 106.7033873,
+    "nguon_toa_do": "https://www.openstreetmap.org/way/362000989",
+    "nguon_dia_chi": "https://scvivocity.com.vn/"
+  },
+  {
+    "bien_so": "51D67890",
+    "ten_dia_diem": "Đại học RMIT – Nam Sài Gòn",
+    "dia_chi": "702 Nguyễn Văn Linh, phường Tân Hưng, TP. Hồ Chí Minh",
+    "vi_do": 10.729827,
+    "kinh_do": 106.6940145,
+    "nguon_toa_do": "https://www.openstreetmap.org/way/227520498",
+    "nguon_dia_chi": "https://www.rmit.edu.vn/vi/lien-he"
+  },
+  {
+    "bien_so": "50H24680",
+    "ten_dia_diem": "Đại học Tôn Đức Thắng",
+    "dia_chi": "19 Nguyễn Hữu Thọ, phường Tân Hưng, TP. Hồ Chí Minh",
+    "vi_do": 10.7318026,
+    "kinh_do": 106.6980789,
+    "nguon_toa_do": "https://www.openstreetmap.org/way/290134801",
+    "nguon_dia_chi": "https://student.tdtu.edu.vn/lien-he"
+  },
+  {
+    "bien_so": "51C88999",
+    "ten_dia_diem": "Trung tâm Hội nghị và Triển lãm Sài Gòn (SECC)",
+    "dia_chi": "799 Nguyễn Văn Linh, phường Tân Mỹ, TP. Hồ Chí Minh",
+    "vi_do": 10.731174,
+    "kinh_do": 106.7215022,
+    "nguon_toa_do": "https://www.openstreetmap.org/way/289924750",
+    "nguon_dia_chi": "https://www.hoichovuitet.secc.com.vn/contact-us"
+  },
+  {
+    "bien_so": "51C45678",
+    "ten_dia_diem": "LOTTE Mart Nam Sài Gòn",
+    "dia_chi": "469 Nguyễn Hữu Thọ, phường Tân Hưng, TP. Hồ Chí Minh",
+    "vi_do": 10.7410778,
+    "kinh_do": 106.7020916,
+    "nguon_toa_do": "https://www.openstreetmap.org/way/57727327",
+    "nguon_dia_chi": "https://lottemart.com.vn/he-thong/sieu-thi-lotte-mart-quan-7/"
+  },
+  {
+    "bien_so": "51D13579",
+    "ten_dia_diem": "Crescent Mall",
+    "dia_chi": "101 Tôn Dật Tiên, phường Tân Mỹ, TP. Hồ Chí Minh",
+    "vi_do": 10.7288715,
+    "kinh_do": 106.7197365,
+    "nguon_toa_do": "https://www.openstreetmap.org/node/9471827247",
+    "nguon_dia_chi": "https://tools.vietmap.vn/live/ban-do-3d/ho-chi-minh/crescent-mall"
+  }
+]

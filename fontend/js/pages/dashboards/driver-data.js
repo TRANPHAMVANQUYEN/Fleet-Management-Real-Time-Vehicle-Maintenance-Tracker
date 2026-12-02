@@ -1,5 +1,6 @@
 import { dashboard_day, garage_timestamp } from '../../utils/time.js';
 
+// Tổng hợp chuyến, xe, cảnh báo và yêu cầu bảo dưỡng của tài xế hiện tại.
 function driver_overview(data,user_id) {
   const now = new Date(data.updated_at).getTime();
   const today = dashboard_day(data.updated_at);

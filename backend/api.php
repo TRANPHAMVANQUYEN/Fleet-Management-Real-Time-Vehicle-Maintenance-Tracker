@@ -66,7 +66,7 @@ try {
             http_response_code(401);
             throw new InvalidArgumentException('Vui lòng đăng nhập.');
         }
-        $result = $action === 'logout'
+        $result = in_array($action, ['logout','update_avatar'], true)
             ? (new AuthController($auth_model))->handle($action, $input)
             : (new FleetController($database))->handle($action, $input, $user);
     }

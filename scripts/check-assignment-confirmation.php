@@ -10,15 +10,18 @@ spl_autoload_register(function (string $class): void {
 // Savepoints keep all fixtures and audit entries inside one rolled-back test.
 final class AssignmentTestPDO extends PDO {
     private int $depth=0;
+    // Tạo savepoint để cô lập thao tác nghiệp vụ trong giao dịch kiểm thử.
     public function beginTransaction(): bool {
         if ($this->depth===0) { $result=parent::beginTransaction(); $this->depth=1; return $result; }
         $this->exec('SAVEPOINT assignment_test_'.$this->depth); $this->depth++; return true;
     }
+    // Giải phóng savepoint sau thao tác kiểm thử mà vẫn giữ giao dịch bao ngoài.
     public function commit(): bool {
         $this->depth--;
         if ($this->depth===0) return parent::commit();
         $this->exec('RELEASE SAVEPOINT assignment_test_'.$this->depth); return true;
     }
+    // Hoàn tác thao tác về savepoint trong giao dịch kiểm thử.
     public function rollBack(): bool {
         $this->depth--;
         if ($this->depth===0) return parent::rollBack();
@@ -30,7 +33,9 @@ date_default_timezone_set($config['timezone']);
 $c=$config['database'];
 $db=new AssignmentTestPDO("mysql:host={$c['host']};port={$c['port']};dbname={$c['name']};charset=utf8mb4",$c['username'],$c['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
 $db->exec("SET time_zone='+07:00'");
+// Kiểm tra điều kiện, ghi nhận kết quả đạt hoặc dừng khi điều kiện sai.
 function check(bool $condition,string $message): void { if (!$condition) throw new RuntimeException($message); }
+// Kiểm tra thao tác bị từ chối và mã lỗi phù hợp với trường hợp kiểm thử.
 function rejected(callable $operation,?int $status=null): void {
     http_response_code(200);
     try { $operation(); } catch (InvalidArgumentException $error) {

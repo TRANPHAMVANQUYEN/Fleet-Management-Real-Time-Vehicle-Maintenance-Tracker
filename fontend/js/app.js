@@ -6,6 +6,7 @@ import { load_data } from './shell.js';
 import { state } from './state.js';
 import { e } from './utils/format.js';
 
+// Khởi động ứng dụng, lấy phiên đăng nhập và tải giao diện phù hợp.
 async function boot() {
   try {
     if (location.protocol === 'file:') throw new Error('Bật Apache và MySQL trong XAMPP, rồi mở http://localhost/vietfleet/.');

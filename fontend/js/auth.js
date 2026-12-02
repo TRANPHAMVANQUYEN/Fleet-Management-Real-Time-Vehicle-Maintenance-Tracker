@@ -5,6 +5,7 @@ import { app } from './dom.js';
 import { load_data } from './shell.js';
 import { state } from './state.js';
 
+// Hiển thị và xử lý biểu mẫu đăng nhập hoặc đăng ký tài khoản.
 function render_login(register = false) {
   app.innerHTML = `<div class="login-page">
     <header class="auth-header">

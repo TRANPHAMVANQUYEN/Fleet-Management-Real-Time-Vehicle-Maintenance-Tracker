@@ -4,7 +4,9 @@ declare(strict_types=1);
 final class AuthModel extends BaseModel
 {
     public const MIN_PASSWORD_LENGTH = 8;
+    public const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 
+    // Lấy thông tin tài khoản đang hoạt động cùng các vai trò được cấp.
     public function find_user(int $user_id): ?array
     {
         $users = $this->rows('SELECT ma, ten_dang_nhap, ho_ten, thu_dien_tu, avatar_url, ma_gara, trang_thai FROM tai_khoan WHERE ma = ?', [$user_id]);
@@ -16,6 +18,46 @@ final class AuthModel extends BaseModel
         return $user;
     }
 
+    // Kiểm tra và lưu ảnh đại diện của tài khoản, dọn ảnh tải lên khi cần.
+    public function update_avatar(array $input, int $user_id): array
+    {
+        $image = $input['image'] ?? null;
+        if (!is_array($image) || !is_string($image['url'] ?? null) || !str_starts_with($image['url'], 'data:image/')) {
+            throw new InvalidArgumentException('Vui lòng chọn ảnh JPG, PNG hoặc WebP để tải lên.');
+        }
+        $created = [];
+        $previous = null;
+        try {
+            $this->transaction(function () use ($image, $user_id, &$created, &$previous): void {
+                $account = $this->rows("SELECT avatar_url FROM tai_khoan WHERE ma=? AND trang_thai='HOAT_DONG' FOR UPDATE", [$user_id]);
+                if (!$account) {
+                    http_response_code(401);
+                    throw new InvalidArgumentException('Phiên đăng nhập không còn hợp lệ.');
+                }
+                $previous = $account[0]['avatar_url'];
+                $saved = Media::save($image, 'avatars', self::MAX_AVATAR_BYTES);
+                $created[] = $saved['url'];
+                $this->execute('UPDATE tai_khoan SET avatar_url=? WHERE ma=?', [$saved['url'], $user_id]);
+                $this->execute('UPDATE tai_xe SET avatar_url=? WHERE ma_tai_khoan=?', [$saved['url'], $user_id]);
+                $this->audit($user_id, 'UPDATE_OWN_AVATAR', 'tai_khoan', $user_id);
+            });
+        } catch (Throwable $error) {
+            Media::remove_uploads($created);
+            throw $error;
+        }
+        // Cleanup runs only after commit; never delete a photo shared by another record.
+        if ($previous && $previous !== $created[0]) {
+            try {
+                $references = $this->rows('SELECT ma FROM tai_khoan WHERE avatar_url=? UNION ALL SELECT ma FROM tai_xe WHERE avatar_url=? LIMIT 1', [$previous, $previous]);
+                if (!$references) Media::remove_uploads([$previous]);
+            } catch (Throwable) {
+                error_log('VietFleet: không dọn được ảnh đại diện cũ.');
+            }
+        }
+        return $this->find_user($user_id);
+    }
+
+    // Xác minh tài khoản và mật khẩu trước khi trả về thông tin người đăng nhập.
     public function login(string $username, string $password): array
     {
         $accounts = $this->rows('SELECT ma, mat_khau_bam FROM tai_khoan WHERE ten_dang_nhap = ?', [$username]);
@@ -29,6 +71,7 @@ final class AuthModel extends BaseModel
         return $user;
     }
 
+    // Kiểm tra thông tin đăng ký và tạo tài khoản chờ phê duyệt.
     public function register(array $input): void
     {
         $username = Validation::text($input, 'username', 80);
@@ -45,6 +88,7 @@ final class AuthModel extends BaseModel
             [$username, $name, $email, password_hash($password, PASSWORD_DEFAULT)]);
     }
 
+    // Kích hoạt tài khoản chờ duyệt và cấp vai trò được chọn.
     public function approve(int $account_id, int $role_id, int $user_id): void
     {
         $this->transaction(function () use ($account_id, $role_id, $user_id): void {
@@ -58,6 +102,7 @@ final class AuthModel extends BaseModel
         });
     }
 
+    // Khóa, mở khóa hoặc xóa mềm tài khoản tài xế thuộc phạm vi quản lý.
     public function manage_driver_account(int $driver_id, string $operation, array $user): void
     {
         if (!array_intersect($user['roles'], ['QUAN_LY'])) {

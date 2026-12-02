@@ -24,10 +24,12 @@ final class FleetController
         'create_member' => ['QUAN_LY'], 'remove_member' => ['QUAN_LY'],
     ];
 
+    // Nhận kết nối cơ sở dữ liệu cho các chức năng đội xe.
     public function __construct(private PDO $database)
     {
     }
 
+    // Kiểm tra quyền theo hành động và chuyển yêu cầu đến model nghiệp vụ tương ứng.
     public function handle(string $action, array $input, array $user): array
     {
         if ($action === 'snapshot') {

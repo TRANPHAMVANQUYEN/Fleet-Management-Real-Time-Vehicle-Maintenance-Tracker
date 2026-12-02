@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {garage_workload} from '../fontend/js/pages/dashboards/garage-data.js';
 const context={calculate:garage_workload};
+// Tạo bản ghi đầu vào cho các trường hợp kiểm thử của kịch bản.
 const row=(ma,status,order,extra={})=>({ma,ma_gara:1,trang_thai:status,trang_thai_lenh:order,ma_lenh:order ? ma : null,trang_thai_lich_hen:'DA_XAC_NHAN',muc_do:'BINH_THUONG',bat_dau:'2026-12-01 00:00:00',ket_thuc:'2026-12-01 02:00:00',...extra});
 // UTC is still November, but garage reporting uses the Vietnam December boundary.
 const data={updated_at:'2026-11-30T17:05:00Z',requests:[

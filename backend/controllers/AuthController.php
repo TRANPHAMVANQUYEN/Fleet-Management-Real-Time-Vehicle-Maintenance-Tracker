@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 final class AuthController
 {
+    // Nhận model xác thực để xử lý yêu cầu tài khoản.
     public function __construct(private AuthModel $model)
     {
     }
 
+    // Xử lý đăng nhập, đăng ký, đổi ảnh đại diện và đăng xuất.
     public function handle(string $action, array $input): array
     {
         if ($action === 'login') {
@@ -19,6 +21,10 @@ final class AuthController
         if ($action === 'register') {
             $this->model->register($input);
             return ['message' => 'Đăng ký thành công. Vui lòng chờ quản trị viên duyệt.'];
+        }
+        if ($action === 'update_avatar') {
+            $user = $this->model->update_avatar($input, (int) ($_SESSION['user_id'] ?? 0));
+            return ['user' => $user, 'message' => 'Đã cập nhật ảnh đại diện.'];
         }
         $_SESSION = [];
         session_regenerate_id(true);

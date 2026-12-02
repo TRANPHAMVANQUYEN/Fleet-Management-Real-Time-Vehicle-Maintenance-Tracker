@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {admin_overview} from '../fontend/js/pages/dashboards/admin-data.js';
 const context={calculate:admin_overview};
+// Tạo dữ liệu tài khoản trong bộ dữ liệu kiểm thử của kịch bản.
 const account=(ma,status,ids,extra={})=>({ma,trang_thai:status,role_ids:ids,tao_luc:'2026-11-01 10:00:00',...extra});
 const data={accounts:[account(1,'HOAT_DONG','1'),account(2,'CHO_DUYET',null),account(3,'KHOA','2'),account(4,'DA_XOA','1,2'),account(5,'HOAT_DONG',null),account(6,'HOAT_DONG','2'),account(7,'HOAT_DONG','3',{ma_gara:10}),account(8,'HOAT_DONG','2,3',{ma_gara:11}),account(9,'CHO_DUYET',null,{tao_luc:'2026-10-01 10:00:00'})],roles:[{ma:1,ky_hieu:'QUAN_TRI'},{ma:2,ky_hieu:'TAI_XE'},{ma:3,ky_hieu:'GARA'}],account_drivers:[{ma:99,ma_tai_khoan:8}],garages:[{ma:11}],settings:[{khoa:'older',cap_nhat_luc:'2026-10-01 10:00:00'},{khoa:'newer',cap_nhat_luc:'2026-11-01 10:00:00'}],audit:[{ma:1},{ma:3},{ma:2}]};
 const result=context.calculate(data);

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 const base = process.env.FLEET_URL || 'http://127.0.0.1:8000';
+// Tạo phiên API đã đăng nhập để kiểm tra chức năng quản trị hệ thống.
 async function login(username) {
   let cookie='',csrf='';
+  // Gửi yêu cầu API trong phiên kiểm thử và cập nhật cookie, mã CSRF khi có.
   async function call(action,input) {
     const response=await fetch(`${base}/backend/api.php?action=${action}`,{method:input===undefined?'GET':'POST',headers:{Cookie:cookie,'X-CSRF-Token':csrf,'Content-Type':'application/json'},body:input===undefined?undefined:JSON.stringify(input)});
     cookie=response.headers.get('set-cookie')?.split(';')[0] || cookie;

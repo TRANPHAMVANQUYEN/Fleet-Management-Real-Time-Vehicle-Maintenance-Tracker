@@ -6,6 +6,7 @@ import { state } from '../../state.js';
 import { date, date_time, e, number } from '../../utils/format.js';
 import { garage_timestamp } from '../../utils/time.js';
 
+// Hiển thị công việc, phương tiện và cảnh báo dành cho tài xế.
 function driver_dashboard() {
   const data = state.data;
   const work = driver_overview(data,state.user.ma);
@@ -14,6 +15,7 @@ function driver_dashboard() {
   const header = heading('Tổng quan tài xế',`${state.user.ho_ten} · Lịch và công việc của bạn hôm nay`,refresh,'Cổng tài xế');
   if (!data.my_driver) return header + '<div class="notice" role="status">Tài khoản chưa liên kết hồ sơ tài xế. Vui lòng liên hệ quản lý để bổ sung hồ sơ.</div>';
   const focus = work.active[0] || work.waiting.find(row=>garage_timestamp(row.bat_dau) <= new Date(data.updated_at).getTime()) || work.upcoming[0] || work.waiting[0];
+  // Tạo bảng chuyến của tài xế kèm thời gian, trạng thái và thao tác.
   const trip_table = rows => table(['Phương tiện','Ca / chuyến','Bắt đầu','Kết thúc','Trạng thái','Thao tác'],rows.map(row=>[e(row.bien_so),e(row.ca_chuyen),date_time(row.bat_dau),date_time(row.ket_thuc),badge(row.trang_thai),assignment_actions(row)]));
   const focus_action = focus ? assignment_actions(focus) : '';
   const focus_card = focus ? `<div class="driver-focus"><div><strong class="driver-focus-plate">${e(focus.bien_so)}</strong><p>${e(focus.ca_chuyen)}</p><p>${date_time(focus.bat_dau)} → ${date_time(focus.ket_thuc)}</p>${badge(focus.trang_thai)}</div>${focus_action !== '—' ? `<div class="actions">${focus_action}</div>` : ''}</div>` : '<div class="empty">Bạn chưa có chuyến được giao còn hiệu lực hoặc sắp tới. Lịch sẽ xuất hiện khi điều phối viên phân công.</div>';

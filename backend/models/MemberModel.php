@@ -6,6 +6,7 @@ final class MemberModel extends BaseModel
     private const ROLES = ['DIEU_PHOI','KE_TOAN','TAI_XE'];
     private const EXISTING_ROLES = ['DIEU_PHOI','KE_TOAN','TAI_XE','GARA'];
 
+    // Kiểm tra vai trò quản lý đội xe và trả về mã người quản lý.
     private function authorize(array $user): int
     {
         if (!in_array('QUAN_LY', $user['roles'], true)) {
@@ -15,6 +16,7 @@ final class MemberModel extends BaseModel
         return (int) $user['ma'];
     }
 
+    // Tạo phần truy vấn thông tin tài khoản và các vai trò dùng chung.
     private function account_query(string $extra = ''): string
     {
         return "SELECT a.ma,a.ten_dang_nhap,a.ho_ten,a.thu_dien_tu,a.avatar_url,a.trang_thai $extra,
@@ -22,12 +24,14 @@ final class MemberModel extends BaseModel
             FROM tai_khoan a";
     }
 
+    // Lấy danh sách thành viên đang liên kết với người quản lý.
     public function members(array $user): array
     {
         $owner = $this->authorize($user);
         return $this->rows($this->account_query(', m.them_luc') . ' JOIN thanh_vien_quan_ly m ON m.ma_thanh_vien=a.ma WHERE m.ma_quan_ly=? ORDER BY m.them_luc DESC,a.ma DESC', [$owner]);
     }
 
+    // Lấy các tài khoản hoạt động có vai trò phù hợp và chưa thuộc quản lý nào.
     public function candidates(array $user): array
     {
         $owner = $this->authorize($user);
@@ -37,6 +41,7 @@ final class MemberModel extends BaseModel
             AND NOT EXISTS (SELECT 1 FROM thanh_vien_quan_ly m WHERE m.ma_thanh_vien=a.ma) ORDER BY a.ho_ten,a.ma", [$owner]);
     }
 
+    // Liên kết tài khoản có sẵn vào danh sách thành viên sau khi kiểm tra điều kiện.
     public function add(array $input, array $user): void
     {
         $owner = $this->authorize($user);
@@ -53,6 +58,7 @@ final class MemberModel extends BaseModel
         });
     }
 
+    // Tạo tài khoản thành viên, hồ sơ tài xế nếu cần và liên kết với người quản lý.
     public function create(array $input, array $user): void
     {
         $owner = $this->authorize($user);
@@ -85,6 +91,7 @@ final class MemberModel extends BaseModel
         });
     }
 
+    // Gỡ liên kết thành viên thuộc người quản lý mà không xóa tài khoản.
     public function remove(array $input, array $user): void
     {
         $owner = $this->authorize($user);

@@ -5,7 +5,9 @@ spl_autoload_register(function(string $class):void {foreach(['core','models','co
 final class PendingRaceStatement extends PDOStatement
 {
     private static bool $paused=false;
+    // Nhận cờ cho phép tạm dừng câu lệnh trong kiểm thử đồng thời.
     protected function __construct(private bool $gate) {}
+    // Thực hiện truy vấn và chờ tín hiệu tiếp tục tại điểm đồng bộ của kiểm thử đồng thời.
     public function execute(?array $params=null):bool
     {
         $result=parent::execute($params);

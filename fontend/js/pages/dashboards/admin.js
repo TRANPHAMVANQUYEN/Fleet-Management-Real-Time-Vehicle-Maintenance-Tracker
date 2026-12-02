@@ -5,6 +5,7 @@ import { admin_overview } from './admin-data.js';
 import { state } from '../../state.js';
 import { date_time, e, number } from '../../utils/format.js';
 
+// Hiển thị tổng quan quản trị, tài khoản cần xử lý và nhật ký gần nhất.
 function admin_dashboard() {
   const summary = admin_overview(state.data);
   const header = heading('Tổng quan hệ thống','Theo dõi tài khoản, quyền truy cập và các thay đổi cấu hình.',`<button class="button" data-action="refresh">${icon('refresh')}Làm mới</button>${button('Tạo tài khoản','form_system_account','',true)}`,'Quản trị hệ thống');

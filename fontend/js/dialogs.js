@@ -3,6 +3,7 @@ import { modal } from './dom.js';
 import { load_data } from './shell.js';
 import { e } from './utils/format.js';
 
+// Tạo trường biểu mẫu phù hợp với kiểu dữ liệu và thuộc tính được truyền vào.
 function field(name, label, type = 'text', attributes = {}) {
   const { value = '', options = [], wide = false, hint = '', required = true, ...rest } = attributes;
   const attrs = Object.entries(rest).map(([key,val]) => `${e(key)}="${e(val)}"`).join(' ');
@@ -14,6 +15,7 @@ function field(name, label, type = 'text', attributes = {}) {
   return `<label class="field ${wide ? 'wide' : ''} ${type === 'checkbox' ? 'checkbox' : ''}" for="field-${e(name)}">${type === 'checkbox' ? control + e(label) : `<span class="field-label">${e(label)}</span>` + control}${hint ? `<small id="hint-${e(name)}">${e(hint)}</small>` : ''}</label>`;
 }
 
+// Mở hộp thoại biểu mẫu, xử lý gửi dữ liệu và hiển thị lỗi khi lưu thất bại.
 function open_form(title, fields, on_submit, submit_label = 'Lưu dữ liệu', extra_init = null) {
   modal.innerHTML = `<form id="modal-form"><div class="modal-header"><h2 id="modal-title">${e(title)}</h2><button type="button" class="button icon" data-action="close_modal" aria-label="Đóng">${icon('close')}</button></div><div class="form-body">${fields}<div class="form-error" role="alert" tabindex="-1"></div></div><div class="modal-footer"><button type="button" class="button" data-action="close_modal">Hủy</button><button type="submit" class="button primary">${e(submit_label)}</button></div></form>`;
   modal.showModal();

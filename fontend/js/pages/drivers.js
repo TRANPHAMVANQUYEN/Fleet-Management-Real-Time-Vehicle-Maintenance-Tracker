@@ -3,14 +3,16 @@ import { field, open_form } from '../dialogs.js';
 import { modal } from '../dom.js';
 import { create_form_context } from '../forms/context.js';
 import { avatar_img } from '../media.js';
+import { avatar_button } from '../avatar.js';
 import { manager } from '../permissions.js';
 import { state } from '../state.js';
 import { date, date_time, e, number } from '../utils/format.js';
 
+// Hiển thị danh sách tài xế và các thông tin hồ sơ liên quan.
 function drivers() {
-  return heading('Tài xế','Hồ sơ nhân sự, giấy phép lái xe và phân công công việc.',manager() ? button('Thêm tài xế','form_driver','',true) : '')
+  return heading('Tài xế','Hồ sơ nhân sự, giấy phép lái xe và phân công công việc.')
     + panel('Danh sách tài xế',table(['Tài xế','Điện thoại','Đội xe','Giấy phép lái xe','Hạn giấy phép','Trạng thái','Thao tác'],state.data.drivers.map(row => [
-      `<div class="driver-cell"><span class="driver-avatar">${avatar_img(row.ho_ten, 40)}</span><div><strong>${e(row.ho_ten)}</strong><br><span class="subtle">Mã: #${e(row.ma)}</span></div></div>`,
+      `<div class="driver-cell"><span class="driver-avatar">${avatar_img(row.ho_ten, 40, row)}</span><div><strong>${e(row.ho_ten)}</strong><br><span class="subtle">Mã: #${e(row.ma)}</span></div></div>`,
       e(row.dien_thoai || '—'),
       e(row.nhom_xe),
       `<span class="badge outline">Hạng ${e(row.hang || 'Chưa có')}</span>`,
@@ -19,6 +21,7 @@ function drivers() {
       `<div class="actions">${button('Hồ sơ','detail_driver',row.ma)}</div>`
     ])));
 }
+// Mở hồ sơ tài xế cùng giấy phép, phân công và thao tác tài khoản được phép.
 function detail_driver(id) {
   const driver = [...state.data.drivers, state.data.my_driver].filter(Boolean).find(row => String(row.ma) === String(id));
   if (!driver) return;
@@ -38,12 +41,13 @@ function detail_driver(id) {
     <div class="profile-modal-card">
       <div class="profile-banner">
         <div class="profile-big-avatar">
-          ${avatar_img(driver.ho_ten, 80)}
+          ${avatar_img(driver.ho_ten, 80, driver)}
         </div>
         <div class="profile-title-wrap">
           <h3>${e(driver.ho_ten)}</h3>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+          <div class="profile-status-actions">
             ${badge(account_status || (is_active ? 'HOAT_DONG' : 'KHOA'))}
+            ${String(driver.ma_tai_khoan) === String(state.user.ma) ? avatar_button() : ''}
             <span class="badge outline">Đội xe: ${e(driver.nhom_xe)}</span>
           </div>
         </div>
@@ -80,6 +84,7 @@ function detail_driver(id) {
   modal.showModal();
 }
 
+// Mở biểu mẫu nhập thông tin hồ sơ và giấy phép lái xe.
 function show_drivers_form(action, id) {
   const { group_field, today, submit } = create_form_context(action);
   if (action === 'form_driver') {

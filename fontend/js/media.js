@@ -8,13 +8,15 @@ function media_url(path) {
   return /^data\/[a-zA-Z0-9_./-]+$/.test(String(path || '')) && !String(path).includes('..')
     ? new URL('../' + path, location.href).href : '';
 }
-function avatar_img(name, size = 40) {
+// Tạo ảnh đại diện hoặc ký tự thay thế khi tài khoản chưa có ảnh.
+function avatar_img(name, size = 40, identity = null) {
   const people = [...(state.data?.drivers || []), state.user].filter(Boolean);
-  const person = people.find(row => row.ho_ten === name && row.avatar_url);
+  const person = identity || people.find(row => row.ho_ten === name && row.avatar_url);
   const src = media_url(person?.avatar_url);
   return src ? `<img src="${e(src)}" alt="Ảnh hồ sơ ${e(name)}" width="${size}" height="${size}" class="person-photo">`
     : `<span class="avatar-initial" style="width:${size}px;height:${size}px" aria-label="Chưa có ảnh hồ sơ">${e(String(name || '?').trim().slice(0,1))}</span>`;
 }
+// Đọc danh sách ảnh hợp lệ của một yêu cầu bảo dưỡng.
 function get_request_images(req_id) {
   const request = state.data?.requests.find(row => String(row.ma) === String(req_id));
   try {
@@ -22,7 +24,9 @@ function get_request_images(req_id) {
     return Array.isArray(images) ? images.filter(image => media_url(image?.url)) : [];
   } catch { return []; }
 }
+// Lấy ảnh đầu tiên của yêu cầu bảo dưỡng hoặc trả về rỗng.
 const get_request_image = id => get_request_images(id)[0] || null;
+// Mở hộp thoại xem bộ ảnh và mô tả của yêu cầu bảo dưỡng.
 function view_image_modal(id) {
   const request = state.data.requests.find(row => String(row.ma) === String(id));
   const images = get_request_images(id);
