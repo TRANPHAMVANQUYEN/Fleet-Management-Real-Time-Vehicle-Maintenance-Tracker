@@ -1,5 +1,12 @@
 # VietFleet — Topic 17
 
+## Chạy bằng Docker
+
+Mở Docker Desktop ở chế độ Linux containers, rồi chạy `docker compose up -d --build`
+tại thư mục gốc. Mở **http://localhost:8080**. Project Docker tên `vietfleet`,
+gồm Apache/PHP và MariaDB; CSDL khởi tạo từ `database/quan_ly_doi_xe.sql`.
+Xem [hướng dẫn Docker](docker/README.md) để đổi cổng, quản lý dữ liệu và dừng ứng dụng.
+
 Tài khoản chính hiện tại: **`admin` / `Fleet@123`** chỉ có vai trò quản trị hệ thống (`QUAN_TRI`); **`quanly` / `Fleet@123`** chỉ có vai trò quản lý đội xe (`QUAN_LY`). `quanly` không được vào menu/API quản trị hệ thống. `admin` không được thao tác nghiệp vụ đội xe và không nhận các tập dữ liệu xe, phân công, nhiên liệu, bảo dưỡng hoặc chi phí qua API Tổng quan.
 
 Đã đổi trực tiếp `admin` cũ thành `quanly` để giữ nguyên mã và toàn bộ lịch sử; đổi `sysadmin` thành `admin`. Không tạo tài khoản `admin_cu`. Tài khoản `manager` trùng được xóa mềm để ngừng sử dụng và bảo toàn lịch sử riêng của nó. Các tài khoản hiện có không phải quản trị (kể cả gara và tài xế bị khóa) được đưa vào danh sách `quanly`, giữ nguyên trạng thái; danh sách ban đầu gồm 13 thành viên. Quản lý mới tạo về sau vẫn có danh sách trống.

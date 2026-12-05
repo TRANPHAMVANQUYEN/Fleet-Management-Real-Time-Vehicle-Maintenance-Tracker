@@ -1,0 +1,43 @@
+name: vietfleet
+
+services:
+  web:
+    image: vietfleet:local
+    build: .
+    ports:
+      - "127.0.0.1:${VIETFLEET_PORT:-8080}:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: quan_ly_doi_xe
+      DB_USER: vietfleet
+      DB_PASSWORD: ${VIETFLEET_DB_PASSWORD:-vietfleet_local_demo}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploaded_data:/var/www/html/data
+    restart: unless-stopped
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: quan_ly_doi_xe
+      MARIADB_USER: vietfleet
+      MARIADB_PASSWORD: ${VIETFLEET_DB_PASSWORD:-vietfleet_local_demo}
+      MARIADB_ROOT_PASSWORD: ${VIETFLEET_ROOT_PASSWORD:-vietfleet_root_local_demo}
+    volumes:
+      - database_data:/var/lib/mysql
+      - ./database/quan_ly_doi_xe.sql:/opt/vietfleet.sql:ro
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/01-vietfleet.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized && test -f /var/lib/mysql/.vietfleet-initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  database_data:
+  uploaded_data:
