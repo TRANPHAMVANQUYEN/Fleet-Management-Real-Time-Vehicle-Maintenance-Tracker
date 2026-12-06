@@ -44,7 +44,8 @@ final class OperationModel extends BaseModel
         if (!$driver || in_array($vehicle['trang_thai'], ['KHONG_SAN_SANG','DANG_BAO_DUONG','NGUNG_SU_DUNG'], true)) {
             throw new InvalidArgumentException('Xe hoặc tài xế không sẵn sàng.');
         }
-        $license = $this->rows('SELECT g.ma FROM giay_phep_lai_xe g JOIN dieu_kien_giay_phep d ON d.hang_duoc_phep=g.hang WHERE g.ma_tai_xe=? AND d.ma_loai_xe=? AND g.ngay_cap<=DATE(?) AND g.ngay_het_han>=DATE(?) FOR UPDATE', [$driver_id, $vehicle['ma_loai_xe'], $start, $end]);
+        // Bản xuất cũ có hai collation khác nhau ở cột hạng bằng lái.
+        $license = $this->rows('SELECT g.ma FROM giay_phep_lai_xe g JOIN dieu_kien_giay_phep d ON d.hang_duoc_phep COLLATE utf8mb4_unicode_ci=g.hang COLLATE utf8mb4_unicode_ci WHERE g.ma_tai_xe=? AND d.ma_loai_xe=? AND g.ngay_cap<=DATE(?) AND g.ngay_het_han>=DATE(?) FOR UPDATE', [$driver_id, $vehicle['ma_loai_xe'], $start, $end]);
         if (!$license) {
             throw new InvalidArgumentException('Tài xế chưa có bằng lái đúng hạng còn hạn đến cuối chuyến.');
         }

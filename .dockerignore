@@ -7,6 +7,7 @@
 fontend/**/node_modules
 !backend/
 !backend/api.php
+!backend/health.php
 !backend/core/
 !backend/core/**
 !backend/controllers/

@@ -1,0 +1,47 @@
+name: VietFleet quality
+on:
+  push:
+    paths: ['backend/**', 'fontend/**', 'scripts/**', 'docker/**', 'database/**', 'Dockerfile', 'compose.yaml', '.github/workflows/quality.yml']
+  pull_request:
+    paths: ['backend/**', 'fontend/**', 'scripts/**', 'docker/**', 'database/**', 'Dockerfile', 'compose.yaml', '.github/workflows/quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y php-cli
+      - run: node scripts/check-all.mjs --static
+      - run: node scripts/check-all.mjs --unit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: static-results
+          path: |
+            .qa/static-results.json
+            .qa/unit-results.json
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ops.mjs verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-results
+          # Không upload SQL hoặc ảnh sao lưu, chỉ kết quả kiểm tra.
+          path: |
+            .qa/integration-results.json
+            .qa/operations/**/performance.json
+            .qa/operations/**/recovery.json
+            .qa/operations/**/health.json

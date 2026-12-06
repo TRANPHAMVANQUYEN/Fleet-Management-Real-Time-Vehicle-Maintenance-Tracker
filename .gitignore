@@ -4,4 +4,6 @@ tmp/
 backend/config/local.php
 .agents/
 AGENTS.md
+backups/
+.env
 

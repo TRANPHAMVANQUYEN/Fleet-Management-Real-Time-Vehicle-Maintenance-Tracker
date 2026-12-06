@@ -48,6 +48,7 @@ function detail_driver(id) {
           <div class="profile-status-actions">
             ${badge(account_status || (is_active ? 'HOAT_DONG' : 'KHOA'))}
             ${String(driver.ma_tai_khoan) === String(state.user.ma) ? avatar_button() : ''}
+            ${String(driver.ma_tai_khoan) === String(state.user.ma) ? button('Đổi mật khẩu','form_change_password') : ''}
             <span class="badge outline">Đội xe: ${e(driver.nhom_xe)}</span>
           </div>
         </div>

@@ -57,16 +57,16 @@ try {
         throw new InvalidArgumentException('Phiên làm việc đã đổi. Vui lòng tải lại trang.');
     }
     if ($action === 'session') {
-        $result = ['user' => $auth_model->find_user((int) ($_SESSION['user_id'] ?? 0)), 'csrf' => $_SESSION['csrf']];
+        $result = ['user' => $auth_model->session_user($_SESSION), 'csrf' => $_SESSION['csrf']];
     } elseif (in_array($action, ['login','register'], true)) {
         $result = (new AuthController($auth_model))->handle($action, $input);
     } else {
-        $user = $auth_model->find_user((int) ($_SESSION['user_id'] ?? 0));
+        $user = $auth_model->session_user($_SESSION);
         if (!$user) {
             http_response_code(401);
             throw new InvalidArgumentException('Vui lòng đăng nhập.');
         }
-        $result = in_array($action, ['logout','update_avatar'], true)
+        $result = in_array($action, ['logout','update_avatar','change_password'], true)
             ? (new AuthController($auth_model))->handle($action, $input)
             : (new FleetController($database))->handle($action, $input, $user);
     }
@@ -77,13 +77,17 @@ try {
     }
     $message = $error->getMessage();
     if ($error instanceof PDOException) {
-        error_log($message);
         if ($error->getCode() === '23000') {
             http_response_code(422);
             $message = 'Dữ liệu bị trùng hoặc mã liên kết không hợp lệ. Kiểm tra biển số, số khung, mã hóa đơn và yêu cầu bảo dưỡng đang mở.';
         } else {
+            header('X-Request-ID: ' . OperationalLog::unexpected($error));
             $message = 'Không thể xử lý dữ liệu. Kiểm tra MySQL XAMPP, cấu hình kết nối và nhật ký PHP.';
         }
+    } elseif (!$error instanceof InvalidArgumentException && !$error instanceof JsonException) {
+        http_response_code(500);
+        header('X-Request-ID: ' . OperationalLog::unexpected($error));
+        $message = 'Không thể xử lý yêu cầu. Vui lòng thử lại hoặc liên hệ quản trị viên.';
     }
     echo json_encode(['ok' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);
 }

@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 final class FleetController
 {
-    private const SYSTEM_ACTIONS = ['save_system_account','save_system_setting','system_audit','approve_account'];
+    private const SYSTEM_ACTIONS = ['save_system_account','save_system_setting','system_audit','approve_account','reset_password'];
     private const ACTION_ROLES = [
+        'reset_password' => ['QUAN_TRI','QUAN_LY'],
         'save_vehicle' => ['QUAN_LY'], 'archive_vehicle' => ['QUAN_LY'],
         'save_driver' => ['QUAN_LY'], 'save_document' => ['QUAN_LY'],
         'assign' => ['QUAN_LY','DIEU_PHOI'], 'finish_assignment' => ['QUAN_LY','DIEU_PHOI'],
@@ -47,6 +48,15 @@ final class FleetController
             throw new InvalidArgumentException('Bạn không có quyền thực hiện thao tác này.');
         }
         $user_id = (int) $user['ma'];
+        if ($action === 'reset_password') {
+            $stamp = (new AuthModel($this->database))->reset_password($input, $user);
+            if ($stamp !== null) {
+                $_SESSION['password_stamp'] = $stamp;
+                session_regenerate_id(true);
+                $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            }
+            return ['message' => 'Đã đổi mật khẩu tài khoản.'] + ($stamp !== null ? ['csrf' => $_SESSION['csrf']] : []);
+        }
         $system_model = new SystemModel($this->database);
         if ($action === 'system_audit') return $system_model->audit_log($input, $user);
         if ($action === 'member_candidates') return ['candidates' => (new MemberModel($this->database))->candidates($user)];

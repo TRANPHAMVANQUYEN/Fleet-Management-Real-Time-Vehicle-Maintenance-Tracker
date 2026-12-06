@@ -16,7 +16,7 @@ function system_account_table() {
   ).map(row => [e(row.ten_dang_nhap),`${e(row.ho_ten)}<br>${e(row.thu_dien_tu)}`,
     roles.filter(role => String(row.role_ids || '').split(',').includes(String(role.ma))).map(role => e(role.ten)).join('<br>') || 'Chưa cấp vai trò',
     [row.ma_tai_xe ? `Tài xế #${e(row.ma_tai_xe)}` : '', row.ma_gara ? e(state.data.garages.find(g => String(g.ma) === String(row.ma_gara))?.ten || `Gara #${row.ma_gara}`) : ''].filter(Boolean).join('<br>') || '—',
-    badge(row.trang_thai),row.trang_thai === 'DA_XOA' ? 'Đã xóa; giữ lịch sử' : button(row.trang_thai === 'CHO_DUYET' ? 'Duyệt & cấp vai trò' : 'Quản lý tài khoản','form_system_account',row.ma)]));
+    badge(row.trang_thai),row.trang_thai === 'DA_XOA' ? 'Đã xóa; giữ lịch sử' : button(row.trang_thai === 'CHO_DUYET' ? 'Duyệt & cấp vai trò' : 'Quản lý tài khoản','form_system_account',row.ma) + button('Đổi mật khẩu','form_reset_password',row.ma)]));
 }
 
 // Tạo bảng nhật ký hệ thống cùng thông tin phân trang.

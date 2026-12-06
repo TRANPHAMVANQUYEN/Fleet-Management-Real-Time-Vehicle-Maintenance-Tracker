@@ -10,6 +10,7 @@ WORKDIR /var/www/html
 COPY index.php .htaccess ./
 COPY fontend/ ./fontend/
 COPY backend/api.php ./backend/api.php
+COPY backend/health.php ./backend/health.php
 COPY backend/core/ ./backend/core/
 COPY backend/controllers/ ./backend/controllers/
 COPY backend/models/ ./backend/models/

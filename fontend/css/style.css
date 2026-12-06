@@ -893,6 +893,7 @@ dialog::backdrop {
   color: var(--ink);
 }
 .field.wide { grid-column: 1 / -1; }
+.form-body > .password-form-note { grid-column: 1 / -1; margin: 0; }
 .checkbox {
   display: flex;
   align-items: center;

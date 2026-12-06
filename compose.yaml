@@ -17,6 +17,12 @@ services:
         condition: service_healthy
     volumes:
       - uploaded_data:/var/www/html/data
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/backend/health.php') === '{\"ok\":true}' ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   db:

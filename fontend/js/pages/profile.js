@@ -1,4 +1,4 @@
-import { badge, heading, icon, panel, table } from '../components.js';
+import { badge, button, heading, icon, panel, table } from '../components.js';
 import { labels } from '../config.js';
 import { modal } from '../dom.js';
 import { avatar_img } from '../media.js';
@@ -13,7 +13,7 @@ function profile_page() {
   const user = state.user;
   const driver = state.data.my_driver;
   const trips = driver ? state.data.assignments.filter(row => String(row.ma_tai_xe) === String(driver.ma)) : [];
-  return heading('Hồ sơ cá nhân','Thông tin tài khoản và hồ sơ công việc của bạn.')
+  return heading('Hồ sơ cá nhân','Thông tin tài khoản và hồ sơ công việc của bạn.',button('Đổi mật khẩu','form_change_password'))
     + panel(driver ? 'Hồ sơ tài xế' : 'Thông tin tài khoản', `<div class="profile-modal-card">
       <div class="profile-banner"><div class="profile-big-avatar">${avatar_img(user.ho_ten,80,user)}</div>
       <div class="profile-title-wrap"><h3>${e(user.ho_ten)}</h3><p class="subtle">${e(user.roles.map(role => labels[role]).join(' · '))}</p><div class="profile-status-actions">${badge('HOAT_DONG')}${avatar_button()}</div></div></div>
@@ -57,6 +57,7 @@ function my_profile() {
       </dl>
     </div>
     <div class="modal-footer">
+      ${button('Đổi mật khẩu','form_change_password')}
       <button type="button" class="button" data-action="close_modal">Đóng</button>
       <button type="button" class="button danger-outline" data-action="logout">${icon('logout')} Đăng xuất</button>
     </div>

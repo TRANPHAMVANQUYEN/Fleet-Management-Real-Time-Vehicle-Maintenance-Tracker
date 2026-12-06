@@ -6,10 +6,13 @@ import { show_maintenance_form } from '../pages/maintenance.js';
 import { show_members_form } from '../pages/members.js';
 import { show_mileage_form } from '../pages/mileage.js';
 import { show_monitoring_form } from '../pages/monitoring.js';
+import { show_password_form } from '../pages/passwords.js';
 import { show_system_form } from '../pages/system.js';
 import { show_vehicles_form } from '../pages/vehicles.js';
 
 const form_handlers = {
+  form_change_password: show_password_form,
+  form_reset_password: show_password_form,
   form_create_member: show_members_form,
   form_system_account: show_system_form,
   form_system_setting: show_system_form,

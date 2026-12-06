@@ -58,7 +58,7 @@ final class AuthModel extends BaseModel
     }
 
     // Xác minh tài khoản và mật khẩu trước khi trả về thông tin người đăng nhập.
-    public function login(string $username, string $password): array
+    public function login(string $username, string $password, ?string &$password_stamp = null): array
     {
         $accounts = $this->rows('SELECT ma, mat_khau_bam FROM tai_khoan WHERE ten_dang_nhap = ?', [$username]);
         if (!$accounts || !password_verify($password, $accounts[0]['mat_khau_bam'])) {
@@ -68,7 +68,80 @@ final class AuthModel extends BaseModel
         if (!$user) {
             throw new InvalidArgumentException('Tài khoản đang chờ duyệt hoặc đã bị khóa.');
         }
+        $password_stamp = hash('sha256', $accounts[0]['mat_khau_bam']);
         return $user;
+    }
+
+    // Mật khẩu đổi sẽ làm các phiên đăng nhập cũ mất hiệu lực ở lần gọi API kế tiếp.
+    public function session_user(array $session): ?array
+    {
+        $id = (int) ($session['user_id'] ?? 0);
+        $stamp = $session['password_stamp'] ?? '';
+        if (!$id || !is_string($stamp) || $stamp === '') return null;
+        $account = $this->rows("SELECT mat_khau_bam FROM tai_khoan WHERE ma=? AND trang_thai='HOAT_DONG'", [$id]);
+        if (!$account || !hash_equals(hash('sha256', $account[0]['mat_khau_bam']), $stamp)) return null;
+        return $this->find_user($id);
+    }
+
+    private function new_password(array $input): string
+    {
+        $password = Validation::password($input, 'new_password');
+        if (!isset($input['confirm_password']) || !is_string($input['confirm_password']) || $password !== $input['confirm_password']) {
+            throw new InvalidArgumentException('Mật khẩu xác nhận không khớp.');
+        }
+        return $password;
+    }
+
+    // Chỉ dùng định danh trong phiên, không nhận tài khoản cần đổi từ dữ liệu biểu mẫu.
+    public function change_password(array $input, int $user_id): string
+    {
+        return $this->transaction(function () use ($input, $user_id): string {
+            $account = $this->rows("SELECT mat_khau_bam FROM tai_khoan WHERE ma=? AND trang_thai='HOAT_DONG' FOR UPDATE", [$user_id]);
+            if (!$account) throw new InvalidArgumentException('Tài khoản không còn hoạt động.');
+            $current = Validation::password($input, 'current_password', 1);
+            if (!password_verify($current, $account[0]['mat_khau_bam'])) {
+                throw new InvalidArgumentException('Mật khẩu hiện tại không đúng.');
+            }
+            return $this->save_password($input, $account[0]['mat_khau_bam'], $user_id, $user_id, 'CHANGE_OWN_PASSWORD');
+        });
+    }
+
+    // Admin đổi cho mọi tài khoản chưa xóa; quản lý chỉ đổi cho thành viên của mình.
+    public function reset_password(array $input, array $user): ?string
+    {
+        $admin = in_array('QUAN_TRI', $user['roles'], true);
+        if (!$admin && !in_array('QUAN_LY', $user['roles'], true)) {
+            http_response_code(403);
+            throw new InvalidArgumentException('Bạn không có quyền đổi mật khẩu tài khoản khác.');
+        }
+        $id = Validation::id($input, 'account_id');
+        return $this->transaction(function () use ($input, $user, $admin, $id): ?string {
+            $account = $this->rows('SELECT mat_khau_bam,trang_thai FROM tai_khoan WHERE ma=? FOR UPDATE', [$id]);
+            if (!$admin) {
+                $membership = $this->rows('SELECT ma_thanh_vien FROM thanh_vien_quan_ly WHERE ma_thanh_vien=? AND ma_quan_ly=? FOR UPDATE', [$id, $user['ma']]);
+                $privileged = $this->rows("SELECT r.ma_tai_khoan FROM tai_khoan_vai_tro r JOIN vai_tro v ON v.ma=r.ma_vai_tro WHERE r.ma_tai_khoan=? AND v.ky_hieu IN ('QUAN_TRI','QUAN_LY')", [$id]);
+                if (!$membership || $privileged || $id === (int) $user['ma']) {
+                    http_response_code(403);
+                    throw new InvalidArgumentException('Chỉ được đổi mật khẩu thành viên thuộc danh sách của bạn.');
+                }
+            }
+            if (!$account || $account[0]['trang_thai'] === 'DA_XOA') {
+                throw new InvalidArgumentException('Tài khoản không tồn tại hoặc đã bị xóa.');
+            }
+            $stamp = $this->save_password($input, $account[0]['mat_khau_bam'], $id, (int) $user['ma'], 'RESET_ACCOUNT_PASSWORD');
+            return $id === (int) $user['ma'] ? $stamp : null;
+        });
+    }
+
+    // Ghi mật khẩu băm và nhật ký; không lưu mật khẩu hoặc hash vào nội dung nhật ký.
+    private function save_password(array $input, string $old_hash, int $id, int $actor, string $action): string
+    {
+        $password = $this->new_password($input);
+        if (password_verify($password, $old_hash)) throw new InvalidArgumentException('Mật khẩu mới phải khác mật khẩu hiện tại.');
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $this->execute('UPDATE tai_khoan SET mat_khau_bam=?,ma_khoi_phuc_bam=NULL,het_han_khoi_phuc=NULL WHERE ma=?', [$hash, $id]);
+        $this->audit($actor, $action, 'tai_khoan', $id);
+        return hash('sha256', $hash);
     }
 
     // Kiểm tra thông tin đăng ký và tạo tài khoản chờ phê duyệt.

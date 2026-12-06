@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 const php=process.env.FLEET_PHP || 'C:\\xampp\\php\\php.exe';
 const base=process.env.FLEET_URL || 'http://127.0.0.1/vietfleet';
 // Gọi công cụ PHP để tạo hoặc dọn dữ liệu phục vụ kịch bản kiểm thử.
-function fixture(action){const r=spawnSync(php,['scripts/pending-race-fixture.php',action],{encoding:'utf8',windowsHide:true});assert.equal(r.status,0,r.stderr || r.stdout);return r.stdout;}
+function fixture(action){const inDocker=process.env.FLEET_TEST_DOCKER==='1';const r=spawnSync(inDocker?'docker':php,inDocker?['compose','exec','-T','web','php','scripts/pending-race-fixture.php',action]:['scripts/pending-race-fixture.php',action],{encoding:'utf8',windowsHide:true});assert.equal(r.status,0,r.stderr || r.stdout);return r.stdout;}
 // Tạo phiên gọi API kiểm thử, đăng nhập và duy trì cookie cùng mã CSRF.
 async function client(username){let cookie='',csrf='';/* Gửi yêu cầu API trong phiên kiểm thử và cập nhật cookie, mã CSRF khi có. */ async function call(action,input,token=csrf){const r=await fetch(`${base}/backend/api.php?action=${action}`,{method:input===undefined?'GET':'POST',headers:{Cookie:cookie,'Content-Type':'application/json','X-CSRF-Token':token},body:input===undefined?undefined:JSON.stringify(input)});cookie=r.headers.get('set-cookie')?.split(';')[0] || cookie;const result=await r.json();if(result.data?.csrf)csrf=result.data.csrf;return {...result,status:r.status};}await call('session');assert.equal((await call('login',{username,password:'Fleet@123'})).ok,true);return call;}
 const data=JSON.parse(fixture('create'));const sessions=[];

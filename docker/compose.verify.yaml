@@ -1,0 +1,45 @@
+# Chỉ được gọi bởi scripts/ops.mjs với project vietfleet-qa-<ngẫu nhiên>.
+services:
+  db:
+    image: mariadb:10.11
+    command: ["--event-scheduler=OFF"]
+    environment:
+      MARIADB_DATABASE: quan_ly_doi_xe
+      MARIADB_ROOT_PASSWORD: ${FLEET_QA_ROOT_PASSWORD:?Use scripts/ops.mjs}
+      MARIADB_USER: vietfleet
+      MARIADB_PASSWORD: ${FLEET_QA_DB_PASSWORD:?Use scripts/ops.mjs}
+    volumes:
+      - qa_database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  web:
+    image: vietfleet:qa
+    build:
+      context: ..
+    ports:
+      - "127.0.0.1::80"
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: quan_ly_doi_xe
+      DB_USER: vietfleet
+      DB_PASSWORD: ${FLEET_QA_DB_PASSWORD:?Use scripts/ops.mjs}
+      FLEET_QA_PROJECT: ${COMPOSE_PROJECT_NAME:?Use scripts/ops.mjs}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - qa_uploads:/var/www/html/data
+      - ../scripts:/var/www/html/scripts:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/backend/health.php') === '{\"ok\":true}' ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+volumes:
+  qa_database:
+  qa_uploads:

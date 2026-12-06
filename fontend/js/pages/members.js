@@ -14,7 +14,8 @@ function member_list() {
   if (!members.length) return '<div class="empty">Không có thành viên phù hợp với bộ lọc.</div>';
   return table(['Thành viên','Tài khoản','Vai trò','Trạng thái','Ngày thêm','Thao tác'],members.map(row => {
     const photo = media_url(row.avatar_url);
-    return [`<div class="driver-cell">${photo ? `<img class="member-avatar" src="${e(photo)}" alt="Ảnh ${e(row.ho_ten)}" width="44" height="44">` : `<span class="avatar-initial member-avatar" aria-hidden="true">${e(row.ho_ten.slice(0,1))}</span>`}<div><strong>${e(row.ho_ten)}</strong><br><span class="subtle">${e(row.thu_dien_tu)}</span></div></div>`,e(row.ten_dang_nhap),String(row.vai_tro || '').split(',').map(role=>badge(role)).join(' '),badge(row.trang_thai),date_time(row.them_luc),button('Gỡ khỏi danh sách','remove_member',row.ma)];
+    const reset = row.trang_thai !== 'DA_XOA' && !String(row.vai_tro || '').split(',').some(role => ['QUAN_TRI','QUAN_LY'].includes(role)) ? button('Đổi mật khẩu','form_reset_password',row.ma) : '';
+    return [`<div class="driver-cell">${photo ? `<img class="member-avatar" src="${e(photo)}" alt="Ảnh ${e(row.ho_ten)}" width="44" height="44">` : `<span class="avatar-initial member-avatar" aria-hidden="true">${e(row.ho_ten.slice(0,1))}</span>`}<div><strong>${e(row.ho_ten)}</strong><br><span class="subtle">${e(row.thu_dien_tu)}</span></div></div>`,e(row.ten_dang_nhap),String(row.vai_tro || '').split(',').map(role=>badge(role)).join(' '),badge(row.trang_thai),date_time(row.them_luc),reset + button('Gỡ khỏi danh sách','remove_member',row.ma)];
   }));
 }
 

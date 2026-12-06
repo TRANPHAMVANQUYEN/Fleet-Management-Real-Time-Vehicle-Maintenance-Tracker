@@ -3,6 +3,16 @@ declare(strict_types=1);
 
 final class Validation
 {
+    // Giữ nguyên mật khẩu và giới hạn byte để bcrypt không cắt ngắn âm thầm.
+    public static function password(array $input, string $key, int $minimum = 8): string
+    {
+        $value = $input[$key] ?? null;
+        if (!is_string($value) || mb_strlen($value) < $minimum || strlen($value) > 72 || str_contains($value, "\0")) {
+            throw new InvalidArgumentException('Mật khẩu cần ít nhất ' . $minimum . ' ký tự, tối đa 72 byte và không chứa ký tự rỗng.');
+        }
+        return $value;
+    }
+
     // Kiểm tra chuỗi bắt buộc và giới hạn độ dài, sau đó loại bỏ khoảng trắng hai đầu.
     public static function text(array $input, string $key, int $maximum = 150): string
     {
