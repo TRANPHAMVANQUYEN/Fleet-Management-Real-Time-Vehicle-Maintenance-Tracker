@@ -6,14 +6,24 @@ XAMPP dùng cùng đường dẫn dưới `/vietfleet/`. Ví dụ dưới đây 
 
 ## Phiên và CSRF
 
-1. Gọi `GET ?action=session`, giữ cookie và lấy `data.csrf`.
+1. Frontend tạo mã tab 32 ký tự hex, lưu trong `sessionStorage` theo URL API và
+   gửi header `X-Fleet-Tab` ở mọi yêu cầu. Gọi `GET ?action=session`, giữ cookie
+   và lấy `data.csrf`.
 2. Gửi `POST ?action=login` với JSON `username`, `password` và header
    `X-CSRF-Token` bằng token ở bước 1.
-3. Giữ cookie `fleetops_session` trên các yêu cầu tiếp theo. Khi phản hồi có
+3. Giữ cookie HttpOnly `fleetops_tab_<mã tab>` trên các yêu cầu tiếp theo. Khi phản hồi có
    `data.csrf` mới, thay token cũ. Các POST, kể cả đăng nhập/đăng ký/đăng xuất,
    đều phải có CSRF token.
 4. Gọi `GET ?action=snapshot` để lấy dữ liệu trong phạm vi tài khoản.
-5. Gọi `POST ?action=logout` với JSON `{}` để kết thúc phiên.
+5. Gọi `POST ?action=logout` với JSON `{}` để kết thúc phiên của tab hiện tại.
+
+Mã tab không thay thế PHP Session ID hoặc CSRF token. Web Locks tránh dùng chung
+mã khi nhân đôi tab/sao chép sessionStorage. Nếu không có Web Locks, tài liệu mới
+nhận mã mới, chỉ reload giữ mã cũ. Khi sessionStorage bị chặn, mã được giữ trong
+bộ nhớ trang và người dùng cần đăng nhập lại sau reload.
+HTTP client cũ không gửi `X-Fleet-Tab` vẫn dùng `fleetops_session`; header sai định
+dạng trả 400, không chuyển ngầm sang phiên cũ. Đổi mật khẩu vô hiệu hóa các phiên
+cũ của cùng tài khoản qua password stamp ở lần gọi API tiếp theo.
 
 Không gọi API trực tiếp bằng `file://`. Ứng dụng cùng origin không cần CORS;
 backend chỉ cho phép thêm các origin Live Server cục bộ được liệt kê trong mã.
@@ -27,6 +37,7 @@ Thất bại: `{"ok":false,"message":"..."}`.
 | HTTP | Ý nghĩa |
 | --- | --- |
 | 200 | Yêu cầu thành công; snapshot đã lọc dữ liệu theo phạm vi. |
+| 400 | Mã tab trong header không hợp lệ. |
 | 401 | Chưa đăng nhập, tài khoản không còn hợp lệ hoặc phiên mật khẩu cũ hết hiệu lực. |
 | 403 | Không đủ quyền hoặc CSRF không hợp lệ. |
 | 405 | Phương thức không được hỗ trợ. |

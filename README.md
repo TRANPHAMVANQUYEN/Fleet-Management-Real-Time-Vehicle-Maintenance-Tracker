@@ -122,6 +122,17 @@ Admin không điều hành đội xe. Gara không duyệt yêu cầu, phân côn
 - **Chi phí và báo cáo:** ghi khoản chi, đối soát, lọc kỳ, biểu đồ theo loại chi/xe, xuất CSV. Báo cáo tổng hợp khoản đã đối soát; chi phí/km ước tính từ các mốc km trong cùng kỳ.
 - **Hồ sơ cá nhân:** xem thông tin, đổi ảnh đại diện và mật khẩu. Yêu cầu bảo dưỡng hỗ trợ tối đa 10 ảnh, 3 MB/ảnh; ảnh đại diện tối đa 10 MiB, định dạng JPG/PNG/WebP.
 
+### Đăng nhập nhiều tài khoản theo tab
+
+Mỗi tab VietFleet có phiên đăng nhập riêng: có thể dùng admin, quản lý và tài xế
+đồng thời trong cùng trình duyệt/profile. Tải lại trang giữ tài khoản của tab;
+đăng xuất hoặc đổi sang tài khoản khác ở một tab không đổi tài khoản ở tab còn lại.
+Tab mới không tự lấy tài khoản đang mở ở tab khác. Đổi mật khẩu vẫn thu hồi các
+phiên cũ của cùng tài khoản, giữ phiên đang tự đổi.
+
+Sau khi cập nhật từ bản dùng chung phiên, tải lại các tab và đăng nhập lại.
+Docker cần chạy `docker compose up -d --build` để nhận mã mới.
+
 ### Đổi mật khẩu
 
 | Người thao tác | Nơi sử dụng | Phạm vi |

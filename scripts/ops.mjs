@@ -196,6 +196,9 @@ async function main() {
       const { url } = await ctx.startWeb();
       const env = { ...ctx.env, FLEET_URL: url, FLEET_TEST_DOCKER: '1' };
       console.log(await run(process.execPath, ['scripts/check-all.mjs', '--integration'], { env }));
+      if (process.env.FLEET_UI_TABS === '1') {
+        console.log(await run(process.execPath, ['scripts/check-ui-tab-sessions.mjs'], { env }));
+      }
       console.log(await ctx.compose(['exec', '-T', 'web', 'php', 'scripts/performance-fixture.php', '1000']));
       console.log(await run(process.execPath, ['scripts/measure-performance.mjs', '--url', url, '--out', join(reportDir, 'performance.json')], { env }));
       await ctx.compose(['stop', 'db']);

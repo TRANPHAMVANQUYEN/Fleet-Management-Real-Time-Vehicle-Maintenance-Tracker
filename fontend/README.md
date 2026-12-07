@@ -10,6 +10,7 @@ Mã sử dụng ES Modules (`import`/`export`), không cần cài npm hoặc ch�
 js/
 ├── app.js                 Khởi động, khôi phục phiên đăng nhập
 ├── api.js                 Gọi API, CSRF, xử lý lỗi phiên
+├── tab-session.js         Mã tab và Web Lock để tách phiên, xử lý tab nhân đôi
 ├── auth.js                Giao diện đăng nhập/đăng ký
 ├── permissions.js         Kiểm tra vai trò trên giao diện
 ├── shell.js               Menu, khung trang, điều hướng, tải dữ liệu

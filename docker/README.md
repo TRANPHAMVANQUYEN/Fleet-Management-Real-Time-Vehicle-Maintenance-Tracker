@@ -80,6 +80,10 @@ cột mật khẩu băm và bảng liên kết thành viên đã có, không c�
 xóa volume. Admin đổi tại Tài khoản, quản lý đổi tại Thành viên, mọi người tự đổi
 tại Hồ sơ cá nhân. Sau cập nhật, phiên từ phiên bản cũ cần đăng nhập lại một lần.
 
+Frontend gửi mã tab để mỗi tab chọn cookie phiên riêng. Có thể đăng nhập các tài
+khoản khác nhau cùng trình duyệt, đăng xuất riêng từng tab; cookie PHP vẫn HttpOnly.
+Chạy lại lệnh build phía trên và tải lại các tab khi nâng cấp từ phiên dùng chung.
+
 Đã kiểm tra khởi tạo CSDL sạch từ bản SQL (8 xe), đăng nhập/đọc dữ liệu/đăng xuất
 cho sáu vai trò, kiểm thử API hiện có (`scripts/check-api.mjs` từ mã nguồn gốc),
 tải trang và ảnh, quyền ghi thư mục ảnh, và chặn truy cập HTTP vào mã backend.

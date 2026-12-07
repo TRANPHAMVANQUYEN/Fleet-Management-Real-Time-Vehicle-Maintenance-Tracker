@@ -1,5 +1,6 @@
 import { render_login } from './auth.js';
 import { state } from './state.js';
+import { tab_id } from './tab-session.js';
 
 // Apache XAMPP phục vụ API; Live Server cũng gọi bản API này.
 const api_endpoint = new URL('../backend/api.php', location.href);
@@ -10,9 +11,10 @@ if (location.port === '5500' && ['127.0.0.1', 'localhost'].includes(location.hos
 const API_URL = api_endpoint.href;
 // Gửi yêu cầu đến backend, kèm phiên và CSRF khi cần, rồi xử lý kết quả JSON hoặc lỗi.
 async function api(action, input) {
+  const tab = await tab_id(API_URL);
   const response = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
     method: input === undefined ? 'GET' : 'POST', credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf },
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf, 'X-Fleet-Tab': tab },
     body: input === undefined ? undefined : JSON.stringify(input),
   });
   let result;

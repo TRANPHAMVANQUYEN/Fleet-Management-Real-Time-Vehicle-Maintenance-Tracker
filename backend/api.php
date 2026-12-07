@@ -12,7 +12,7 @@ if (in_array($request_origin, $allowed_origins, true)) {
     header('Access-Control-Allow-Origin: ' . $request_origin);
     header('Access-Control-Allow-Credentials: true');
     header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
+    header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, X-Fleet-Tab');
     header('Vary: Origin');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -22,9 +22,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 $config = require __DIR__ . '/config/config.php';
 date_default_timezone_set($config['timezone']);
-session_save_path(sys_get_temp_dir());
-session_name('fleetops_session');
-session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
 
 spl_autoload_register(function (string $class_name): void {
     foreach (['core','models','controllers'] as $directory) {
@@ -37,6 +34,7 @@ spl_autoload_register(function (string $class_name): void {
 });
 
 try {
+    TabSession::start($_SERVER['HTTP_X_FLEET_TAB'] ?? null);
     $database = Database::connect($config['database']);
     $auth_model = new AuthModel($database);
     $action = (string) ($_GET['action'] ?? 'session');

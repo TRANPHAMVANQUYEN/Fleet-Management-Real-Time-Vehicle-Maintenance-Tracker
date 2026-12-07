@@ -34,7 +34,7 @@ try {
       throw new Error('Integration suite only runs in the isolated sandbox: node scripts/ops.mjs verify');
     }
     for (const file of ['check-passwords.php', 'check-pending-assignments.php']) execute(file, 'docker', ['compose', 'exec', '-T', 'web', 'php', '-d', 'output_buffering=1048576', 'scripts/' + file]);
-    for (const file of ['check-passwords.mjs', 'check-pending-api.mjs']) execute(file, process.execPath, ['scripts/' + file]);
+    for (const file of ['check-passwords.mjs', 'check-pending-api.mjs', 'check-tab-sessions.mjs']) execute(file, process.execPath, ['scripts/' + file]);
   } else throw new Error('Use --static, --unit or --integration');
 } catch (error) {
   results.push({ name: 'suite', passed: false, error: error.message });
